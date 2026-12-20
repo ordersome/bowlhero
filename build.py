@@ -273,8 +273,8 @@ def build_home():
     picks = [ITEMS[c] for c in MENU["home_picks"]]
     fresh = "".join(menu_item(i) for i in picks if i["kind"] == "fresh")
     bowls = "".join(menu_item(i) for i in picks if i["kind"] == "bowl")
-    hero_imgs = [("hero-24.jpg", "綠邊碗碗俠飯碗，碗緣寫著一人開桌也澎湃，空心菜炒肉片蓋在白飯上"),
-                 ("hero-03.jpg", "碗碗俠小碗裡的糖醋脆皮雞和三色椒"),
+    hero_imgs = [("hero-24.jpg", "沙茶豬肉空心菜蓋在白飯上，綠邊碗碗俠飯碗的碗緣寫著一人開桌也澎湃"),
+                 ("hero-03.jpg", "碗碗俠小碗裡的糖醋里肌和三色椒"),
                  ("hero-11.jpg", "碗碗俠小碗裡的麻婆豆腐"),
                  ("hero-23.jpg", "碗碗俠小碗裡的油潑花枝扯麵")]
     hero_html = "".join(
@@ -282,7 +282,7 @@ def build_home():
         for i, (f, a) in enumerate(hero_imgs))
 
     courses = [
-        ("dish-20-sq.jpg", "綠邊碗碗俠飯碗，牛肉高麗菜炒好蓋在白飯上", MENU["courses"]["fresh"],
+        ("dish-20-sq.jpg", "蔥爆牛肉高麗菜蓋在白飯上，裝在綠邊碗碗俠飯碗", MENU["courses"]["fresh"],
          "為你一個人現炒上菜", "六道，蔥爆、沙茶、炒飯、蓋飯，點了才下鍋，一人一份。", "點現炒套餐，白飯吃到飽。"),
         ("dish-05-sq.jpg", "碗碗俠小碗裡的番茄炒蛋", MENU["courses"]["bowl"],
          "大菜小作，小碗自選", "辦桌、餐廳才點得到的功夫菜，做成一人份小碗，排好讓你自己拿。內用每週輪換 30 道。", "白飯加購 15 元，一樣吃到飽。"),
@@ -295,9 +295,9 @@ def build_home():
     steps = [
         ("進門拿托盤", "進門先拿一個托盤，等一下整桌菜都放在上面。", "step-tray.jpg", "店裡的綠色指引燈箱，寫著拿取托盤 TAKE A TRAY", ""),
         ("功夫小碗菜，自己拿", "小碗菜一碗一碗排好，看到想吃的就往托盤上放。", "dish-16.jpg", "碗碗俠小碗裡的千層白菜", ""),
-        ("想吃現炒，點一道", "現炒主菜點一道，點了才下鍋，一人一份。", "dish-22.jpg", "綠邊碗碗俠飯碗，空心菜炒牛肉片蓋在白飯上", ""),
+        ("想吃現炒，點一道", "現炒主菜點一道，點了才下鍋，一人一份。", "dish-22.jpg", "沙茶牛肉空心菜蓋在白飯上，裝在綠邊碗碗俠飯碗", ""),
         ("自助結帳", "托盤端過去，自己結帳。餓了不用忍，熱菜馬上來。", "step-pay.jpg", "店裡的綠色指引燈箱，寫著自助結帳 PAY HERE", ""),
-        ("白飯、辣醬自己盛", "白飯和 30 號辣醬在自助區，自己盛、自己加。", "dish-25.jpg", "綠邊碗碗俠飯碗，白飯上蓋著空心菜炒肉片", ""),
+        ("白飯、辣醬自己盛", "白飯和 30 號辣醬在自助區，自己盛、自己加。", "dish-25.jpg", "沙茶豬肉空心菜蓋在白飯上，裝在綠邊碗碗俠飯碗", ""),
         ("找位子坐下", "二樓也有座位，慢慢吃。", "seat-2f.jpg", "碗碗俠二樓客席的 3D 示意圖：長桌、綠色椅墊，盡頭牆上是書法山水和碗碗俠", "二樓客席 3D 示意圖"),
     ]
     step_html = "".join(
@@ -394,7 +394,7 @@ def build_menu():
     groups.append(f'<div class="course-head" id="bowls" data-rise><h3>{E(bc["name"])}｜大菜小作</h3>{intro(bc["intro"])}</div>')
     for s in course_sections("bowl"):
         groups.append(f'<div class="group sub" id="{s["id"]}" data-rise><h4>{E(s["name"])}</h4>{intro(s.get("intro"))}{ul(s)}</div>')
-    left = [("dish-03.jpg", "碗碗俠小碗裡的糖醋脆皮雞"),
+    left = [("dish-03.jpg", "碗碗俠小碗裡的糖醋里肌"),
             ("dish-07.jpg", "碗碗俠小碗裡的肉餅蒸雞蛋"),
             ("dish-10.jpg", "碗碗俠小碗裡的蒜苗炒臘肉")]
     right = [("dish-14.jpg", "碗碗俠小碗裡的高湯高麗菜"),
@@ -416,7 +416,7 @@ def build_menu():
     <p class="lede">台中西屯的個人熱炒：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道自己拿，內用白飯吃到飽。</p>
     <p class="menu-jump"><a href="#fresh">現炒主菜</a><a href="#bowls">功夫小碗菜</a><a href="#steamed">特色蒸菜</a><a href="#soup">湯</a><a href="#rice">白飯與外帶</a></p>
   </div>
-  <div class="menu-top-photo"><img src="/assets/img/hero-24.jpg" alt="綠邊碗碗俠飯碗，碗緣寫著一人開桌也澎湃，空心菜炒肉片蓋在白飯上" width="1200" height="1500" fetchpriority="high"></div>
+  <div class="menu-top-photo"><img src="/assets/img/hero-24.jpg" alt="沙茶豬肉空心菜蓋在白飯上，綠邊碗碗俠飯碗的碗緣寫著一人開桌也澎湃" width="1200" height="1500" fetchpriority="high"></div>
 </section>
 <div class="menu-main">
   {col(left, 'left')}
