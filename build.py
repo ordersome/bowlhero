@@ -204,7 +204,7 @@ def scallop(cls):
 def footer():
     links = [f'<li><a href="{E(SITE["line_url"])}" rel="noopener">LINE 官方帳號 {E(SITE["line_id"])}</a></li>']
     for name, url in SITE["social"].items():
-        handle = "@bowl_heros" if name != "Facebook" else "碗碗俠粉專"
+        handle = "@bowlhero_tw" if name != "Facebook" else "碗碗俠粉專"
         links.append(f'<li><a href="{E(url)}" rel="noopener">{name} {handle}</a></li>')
     links.append(f'<li><a href="{E(SITE["maps_url"])}" rel="noopener">{E(SITE["address_full"])}</a></li>')
     return f"""<footer class="foot">
