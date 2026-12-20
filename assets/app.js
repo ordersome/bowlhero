@@ -1,4 +1,4 @@
-// 碗碗俠官網的互動：進場、首屏照片輪播、吃法分頁、勾菜排一桌、怎麼點橫向捲動。
+// 碗碗俠官網的互動：進場動態、勾菜排一桌。
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -9,8 +9,20 @@
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }, { rootMargin: '0px 0px 12% 0px', threshold: 0 });
     rises.forEach(function (el) { io.observe(el); });
+    // 一下子捲很遠（點錨點、拉捲軸）時，跳過的區塊也一起出現，不留空白
+    var pending = false;
+    var sweep = function () {
+      pending = false;
+      rises.forEach(function (el) {
+        if (!el.classList.contains('in') && el.getBoundingClientRect().top < window.innerHeight * 1.12) {
+          el.classList.add('in'); io.unobserve(el);
+        }
+      });
+    };
+    window.addEventListener('scroll', function () { if (!pending) { pending = true; requestAnimationFrame(sweep); } }, { passive: true });
+    sweep();
   } else {
     rises.forEach(function (el) { el.classList.add('in'); });
   }
