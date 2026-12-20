@@ -191,7 +191,7 @@ def weekly_section():
 
 def build_home():
     title = f"{SITE['name']} {SITE['name_en']}｜台中個人熱炒・西屯漢口路"
-    desc = (f"碗碗俠是台中西屯的個人熱炒，在台灣大道上、長榮桂冠旁。六道現炒一人份上桌，"
+    desc = (f"碗碗俠是台中西屯的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。六道現炒一人份上桌，"
             f"也有大菜小作的小碗菜可以自選，一個人也能點滿一桌。{SITE['opening_text']}。")
     picks = [ITEMS[c] for c in MENU["home_picks"]]
     fresh = "".join(menu_item(i) for i in picks if i["kind"] == "fresh")
