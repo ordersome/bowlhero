@@ -101,26 +101,19 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .weekly-list { margin-top: 32px; display: grid; gap: 16px; }
 .weekly-list .item-name { display: block; font-size: var(--t3); font-weight: 800; }
 
-/* ---------- 兩種吃法 ---------- */
-.show {
-  margin-top: var(--gap);
-  display: grid; grid-template-columns: 1fr 1fr; min-height: 88svh;
-  background: var(--gold);
-}
-.plate { position: relative; align-self: center; margin: 40px; aspect-ratio: 1; }
-.plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
-.plate img.on { opacity: 1; }
-.show-text { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 64px var(--m) 40px 0; }
-.show h2 { font-size: var(--t2); max-width: 14em; }
-.tabs { display: flex; gap: 28px; }
-.tabs button {
-  background: none; border: 0; padding: 6px 0; font: inherit; font-size: var(--t3); font-weight: 800;
-  color: var(--ink-soft); cursor: pointer; transition: color .2s, transform .2s;
-}
-.tabs button[aria-selected="true"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 10px; }
-.tabs button:hover { transform: translateY(-2px); }
-.pane h3 { font-size: var(--t2); }
-.pane p { margin-top: 24px; max-width: 34ch; }
+/* ---------- 兩種菜，一個托盤 ---------- */
+.two { margin-top: var(--gap); background: var(--gold); padding: 72px var(--m) 0; }
+.two-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+.two h2 { font-size: var(--t1); line-height: 1.1; }
+.two-head p { font-size: var(--t3); font-weight: 700; max-width: 18em; }
+.two-cols { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+.course img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.course h3 { margin-top: 28px; font-size: var(--t1); line-height: 1.1; }
+.course-lead { margin-top: 10px; font-size: var(--t3); font-weight: 800; }
+.course p:not(.course-lead) { margin-top: 14px; max-width: 30em; }
+.course .course-rice { font-weight: 700; }
+.course:nth-child(2) { margin-top: 96px; }
+.two .cells { margin: 72px calc(var(--m) * -1) 0; }
 .cells { display: grid; grid-template-columns: 1fr 1fr; }
 .cell {
   display: flex; align-items: center; justify-content: center; min-height: 72px;
@@ -141,7 +134,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .sheet h2, .sheet h1 { font-size: var(--t2); }
 .sheet .note { margin-top: 12px; font-size: var(--t5); color: var(--ink-soft); }
 .group { margin-top: 56px; }
-.group h3 { font-size: var(--t3); }
+.group h3, .course-head h3 { font-size: var(--t3); }
+.group h4 { font-size: var(--t4); font-weight: 800; }
+.course-head { margin-top: 88px; }
+.course-head + .group { margin-top: 40px; }
 .group-intro { margin-top: 6px; font-size: var(--t5); color: var(--ink-soft); }
 .group ul { margin: 24px auto 0; max-width: 420px; display: grid; gap: 16px; text-align: left; }
 .item { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: start; cursor: default; }
@@ -176,6 +172,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .tally-clear:active { transform: scale(.96); }
 .rice { margin-top: 40px; font-weight: 700; }
 .group .rice { margin-top: 16px; }
+.takeout { margin-top: 8px; }
 .sheet-hours { margin: 32px 0; font-size: var(--t5); color: var(--ink-soft); }
 
 /* ---------- 一個人怎麼點 ---------- */
@@ -188,6 +185,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .step h3 { font-size: var(--t3); }
 .step p { margin-top: 10px; color: var(--ink-soft); min-height: 3.2em; }
 .step img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; margin-top: 24px; }
+.step .cap { align-self: flex-start; margin-top: 8px; font-size: var(--t5); color: var(--ink-soft); }
 .step:nth-child(3n+2) { margin-top: 96px; }
 .step:nth-child(3n) { margin-top: 40px; }
 
@@ -267,10 +265,13 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .stripe { height: 40px; }
   .hero-body { gap: 22px; padding: 36px 20px 28px; }
   .wordmark { width: 56%; }
-  .show { grid-template-columns: 1fr; min-height: 0; }
-  .plate { margin: 16px; }
-  .show-text { padding: 8px 16px 16px; gap: 28px; }
-  .pane h3 { font-size: 28px; }
+  .two { padding: 48px 16px 0; }
+  .two-head { display: block; }
+  .two-head p { margin-top: 12px; }
+  .two-cols { grid-template-columns: 1fr; gap: 56px; margin-top: 36px; }
+  .course:nth-child(2) { margin-top: 0; }
+  .course h3 { margin-top: 20px; }
+  .two .cells { margin: 56px -16px 0; }
   .cells { grid-template-columns: 1fr; gap: 8px; }
   .cell { min-height: 60px; }
   .sheet-wrap { padding: var(--gap) 10px; }

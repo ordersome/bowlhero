@@ -44,7 +44,7 @@ def restaurant_ld(with_menu=False):
         "@id": f"{URL}/#restaurant",
         "name": SITE["name"],
         "alternateName": f"{SITE['name']} {SITE['name_en']}",
-        "description": "台中西屯的個人熱炒：六道現炒一人份上桌，也有大菜小作的小碗菜可以自選。",
+        "description": "台中西屯的個人熱炒：現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份，自己拿。",
         "url": f"{URL}/",
         "image": [f"{URL}/assets/img/og.png", f"{URL}/assets/img/hero-24.jpg"],
         "logo": f"{URL}/assets/img/emblem.png",
@@ -70,12 +70,25 @@ def restaurant_ld(with_menu=False):
             "name": f"{SITE['name']}菜單",
             "url": f"{URL}/menu/",
             "inLanguage": "zh-Hant-TW",
-            "hasMenuSection": [{
-                "@type": "MenuSection",
-                "name": s["name"],
-                "hasMenuItem": [{"@type": "MenuItem", "name": it["name"], "description": it["desc"]} for it in s["items"]],
-            } for s in MENU["sections"]],
+            "hasMenuSection": [course_ld(k) for k in ("fresh", "bowl")],
         }
+    return ld
+
+
+def course_sections(kind):
+    return [s for s in MENU["sections"] if ITEMS[s["items"][0]["code"]]["kind"] == kind]
+
+
+def course_ld(kind):
+    c = MENU["courses"][kind]
+    item = lambda it: {"@type": "MenuItem", "name": it["name"], "description": it["desc"]}
+    secs = course_sections(kind)
+    ld = {"@type": "MenuSection", "name": c["name"], "description": c["intro"]}
+    if kind == "fresh":
+        ld["hasMenuItem"] = [item(it) for s in secs for it in s["items"]]
+    else:
+        ld["hasMenuSection"] = [{"@type": "MenuSection", "name": s["name"],
+                                 "hasMenuItem": [item(it) for it in s["items"]]} for s in secs]
     return ld
 
 
@@ -191,8 +204,8 @@ def weekly_section():
 
 def build_home():
     title = f"{SITE['name']} {SITE['name_en']}｜台中個人熱炒・西屯漢口路"
-    desc = (f"碗碗俠是台中西屯的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。六道現炒一人份上桌，"
-            f"也有大菜小作的小碗菜可以自選，一個人也能點滿一桌。{SITE['opening_text']}。")
+    desc = (f"碗碗俠是台中西屯的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
+            f"功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。{SITE['opening_text']}。")
     picks = [ITEMS[c] for c in MENU["home_picks"]]
     fresh = "".join(menu_item(i) for i in picks if i["kind"] == "fresh")
     bowls = "".join(menu_item(i) for i in picks if i["kind"] == "bowl")
@@ -204,40 +217,30 @@ def build_home():
         f'<img src="/assets/img/{f}" alt="{E(a)}" width="1200" height="1500"{" fetchpriority=\"high\"" if i == 0 else " loading=\"lazy\""} class="{"on" if i == 0 else ""}">'
         for i, (f, a) in enumerate(hero_imgs))
 
-    tabs = [
-        ("fresh", "現炒", "為你一個人現炒上菜",
-         "蔥爆、沙茶、炒飯、蓋飯，點了才下鍋。想吃熱炒，不用等人揪，一個人就開吃。",
-         "dish-20-sq.jpg", "綠邊碗碗俠飯碗，牛肉高麗菜炒好蓋在白飯上"),
-        ("bowl", "小碗菜", "大菜小作，小碗自選",
-         "餐廳才點得到的熱炒、蒸菜、湯，做成一人份小碗。挑幾碗，就是自己的一桌。內用每週輪換 30 道。",
-         "dish-05-sq.jpg", "碗碗俠小碗裡的番茄炒蛋"),
-        ("takeout", "外帶", "外帶蓋飯、炒飯",
-         "外帶 6 道蓋飯／炒飯，外帶菜單開幕前公布。",
-         "dish-15-sq.jpg", "綠邊碗碗俠飯碗裡的香腸蛋炒飯"),
+    courses = [
+        ("dish-20-sq.jpg", "綠邊碗碗俠飯碗，牛肉高麗菜炒好蓋在白飯上", MENU["courses"]["fresh"],
+         "為你一個人現炒上菜", "六道，蔥爆、沙茶、炒飯、蓋飯，點了才下鍋，一人一份。", "點現炒套餐，白飯吃到飽。"),
+        ("dish-05-sq.jpg", "碗碗俠小碗裡的番茄炒蛋", MENU["courses"]["bowl"],
+         "大菜小作，小碗自選", "辦桌、餐廳才點得到的功夫菜，做成一人份小碗，排好讓你自己拿。內用每週輪換 30 道。", "白飯加購 15 元，一樣吃到飽。"),
     ]
-    tab_btns = "".join(
-        f'<button type="button" role="tab" id="tab-{k}" aria-controls="pane-{k}" aria-selected="{"true" if i == 0 else "false"}" tabindex="{0 if i == 0 else -1}">{E(lbl)}</button>'
-        for i, (k, lbl, *_r) in enumerate(tabs))
-    panes = "".join(
-        f'<div class="pane" role="tabpanel" id="pane-{k}" aria-labelledby="tab-{k}"{"" if i == 0 else " hidden"}>'
-        f'<h3>{E(t)}</h3><p>{E(d)}</p></div>'
-        for i, (k, _l, t, d, *_r) in enumerate(tabs))
-    plates = "".join(
-        f'<img src="/assets/img/{img}" alt="{E(alt)}" width="960" height="960" loading="lazy" data-pane="{k}" class="{"on" if i == 0 else ""}">'
-        for i, (k, _l, _t, _d, img, alt) in enumerate(tabs))
+    course_html = "".join(
+        f'<article class="course" data-rise><img src="/assets/img/{img}" alt="{E(alt)}" width="960" height="960" loading="lazy">'
+        f'<h3>{E(c["name"])}</h3><p class="course-lead">{E(lead)}</p><p>{E(d)}</p><p class="course-rice">{E(r)}</p></article>'
+        for img, alt, c, lead, d, r in courses)
 
     steps = [
-        ("先挑小碗菜", "熱炒、蒸菜、湯都做成一人份小碗，想吃幾樣就挑幾碗。", "dish-16.jpg", "碗碗俠小碗裡的千層白菜"),
-        ("想吃現炒，再點一道", "六道現炒點了才下鍋，一人一份上桌。", "dish-22.jpg", "綠邊碗碗俠飯碗，空心菜炒牛肉片蓋在白飯上"),
-        ("配一碗湯", "排骨湯也是一人一碗，脆筍、蘿蔔、玉米輪著上。", "dish-09.jpg", "附蓋子的碗碗俠湯碗，裡面是排骨湯"),
-        ("白飯吃到飽", "現炒套餐白飯吃到飽；點小碗菜，白飯加購 15 元，一樣吃到飽。", "dish-25.jpg", "綠邊碗碗俠飯碗，白飯上蓋著空心菜炒肉片"),
-        ("最後結帳", "餓了不用忍，熱菜馬上來。", "dish-18.jpg", "碗碗俠小碗裡蓋滿蒜蓉的蒸菜"),
-        ("下週再來，有新菜", "小碗菜每週輪換，週週有新菜吃不膩。", "dish-12.jpg", "碗碗俠小碗裡的青椒炒肉片"),
+        ("進門拿托盤", "進門先拿一個托盤，等一下整桌菜都放在上面。", "step-tray.jpg", "店裡的綠色指引燈箱，寫著拿取托盤 TAKE A TRAY", ""),
+        ("功夫小碗菜，自己拿", "小碗菜一碗一碗排好，看到想吃的就往托盤上放。", "dish-16.jpg", "碗碗俠小碗裡的千層白菜", ""),
+        ("想吃現炒，點一道", "現炒主菜點一道，點了才下鍋，一人一份。", "dish-22.jpg", "綠邊碗碗俠飯碗，空心菜炒牛肉片蓋在白飯上", ""),
+        ("自助結帳", "托盤端過去，自己結帳。餓了不用忍，熱菜馬上來。", "step-pay.jpg", "店裡的綠色指引燈箱，寫著自助結帳 PAY HERE", ""),
+        ("白飯、辣醬自己盛", "白飯和 30 號辣醬在自助區，自己盛、自己加。", "dish-25.jpg", "綠邊碗碗俠飯碗，白飯上蓋著空心菜炒肉片", ""),
+        ("找位子坐下", "二樓也有座位，慢慢吃。", "seat-2f.jpg", "碗碗俠二樓客席的 3D 示意圖：長桌、綠色椅墊，盡頭牆上是書法山水和碗碗俠", "二樓客席 3D 示意圖"),
     ]
     step_html = "".join(
         f'<li class="step" data-rise><h3>{E(h)}</h3><p>{E(p)}</p>'
-        f'<img src="/assets/img/{img}" alt="{E(alt)}" width="800" height="1000" loading="lazy"></li>'
-        for h, p, img, alt in steps)
+        f'<img src="/assets/img/{img}" alt="{E(alt)}" width="800" height="1000" loading="lazy">'
+        + (f'<span class="cap">{E(cap)}</span>' if cap else "") + '</li>'
+        for h, p, img, alt, cap in steps)
 
     body = f"""<body class="home">
 <a class="skip" href="#main">跳到主要內容</a>
@@ -260,17 +263,24 @@ def build_home():
 
 {weekly_section()}
 
-<section class="show" id="ways">
-  <div class="plate">{plates}</div>
-  <div class="show-text" data-rise>
-    <h2>點兩道吃不完，點一道又不甘心</h2>
-    <div class="tabs" role="tablist" aria-label="三種吃法">{tab_btns}</div>
-    {panes}
-    <div class="cells">
-      <a class="cell ink" href="/menu/">看完整菜單</a>
-      <a class="cell soft" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
-    </div>
+<section class="two" id="ways">
+  <div class="two-head" data-rise>
+    <h2>兩種菜，一個托盤</h2>
+    <p>點兩道吃不完，點一道又不甘心。</p>
   </div>
+  <div class="two-cols">{course_html}</div>
+  <div class="cells">
+    <a class="cell ink" href="/menu/">看完整菜單</a>
+    <a class="cell soft" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="how-head" data-rise>
+    <h2>走進碗碗俠</h2>
+    <p class="how-lede">進門就看得到綠色指引燈箱，跟著走就點好了。</p>
+  </div>
+  <ol class="steps">{step_html}</ol>
 </section>
 
 <section class="sheet-wrap" id="menu">
@@ -278,22 +288,15 @@ def build_home():
     {scallop('up')}
     <h2>首波菜單</h2>
     <p class="note">勾幾道，排一桌給自己。價格開幕前公布。</p>
-    <div class="group"><h3>現炒｜一人份</h3><ul>{fresh}</ul></div>
-    <div class="group"><h3>小碗菜｜大菜小作</h3><ul>{bowls}</ul></div>
+    <div class="group"><h3>現炒主菜｜一人份</h3><ul>{fresh}</ul></div>
+    <div class="group"><h3>功夫小碗菜｜大菜小作</h3><ul>{bowls}</ul></div>
     {tally()}
     <p class="rice">{E(MENU['rice'])}</p>
+    <p class="takeout">{E(MENU['takeout'])}</p>
     <p class="sheet-hours">{E(SITE['hours']['label'])} {E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}<br>{E(SITE['opening_text'])}</p>
     <a class="btn" href="/menu/">看完整菜單（{N_FRESH + N_BOWL} 道）</a>
     {scallop('down')}
   </div>
-</section>
-
-<section class="how" id="how">
-  <div class="how-head" data-rise>
-    <h2>一個人怎麼點</h2>
-    <p class="how-lede">店裡照這個順序走：自選小菜、新鮮現炒、結帳。</p>
-  </div>
-  <ol class="steps">{step_html}</ol>
 </section>
 
 <section class="visit" id="visit">
@@ -316,12 +319,17 @@ def build_home():
 
 def build_menu():
     title = f"菜單｜{SITE['name']} 個人熱炒・大菜小作"
-    desc = (f"碗碗俠菜單：現炒 {N_FRESH} 道一人份，小碗菜 {N_BOWL} 道（家常熱炒、糖醋、川香、特色蒸菜、湯、冷盤）。"
+    desc = (f"碗碗俠菜單：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道（家常熱炒、糖醋、川香、特色蒸菜、湯、冷盤）。"
             "內用白飯吃到飽，台中西屯漢口路一段。")
     groups = []
-    for s in MENU["sections"]:
-        intro = f'<p class="group-intro">{E(s["intro"])}</p>' if s.get("intro") else ""
-        groups.append(f'<div class="group" id="{s["id"]}" data-rise><h3>{E(s["name"])}</h3>{intro}<ul>{"".join(menu_item(ITEMS[i["code"]]) for i in s["items"])}</ul></div>')
+    intro = lambda t: f'<p class="group-intro">{E(t)}</p>' if t else ""
+    ul = lambda s: "<ul>" + "".join(menu_item(ITEMS[i["code"]]) for i in s["items"]) + "</ul>"
+    fc, bc = MENU["courses"]["fresh"], MENU["courses"]["bowl"]
+    for s in course_sections("fresh"):
+        groups.append(f'<div class="group" id="{s["id"]}" data-rise><h3>{E(fc["name"])}｜一人份</h3>{intro(fc["intro"])}{ul(s)}</div>')
+    groups.append(f'<div class="course-head" id="bowls" data-rise><h3>{E(bc["name"])}｜大菜小作</h3>{intro(bc["intro"])}</div>')
+    for s in course_sections("bowl"):
+        groups.append(f'<div class="group sub" id="{s["id"]}" data-rise><h4>{E(s["name"])}</h4>{intro(s.get("intro"))}{ul(s)}</div>')
     left = [("dish-03.jpg", "碗碗俠小碗裡的糖醋脆皮雞"),
             ("dish-07.jpg", "碗碗俠小碗裡的肉餅蒸雞蛋"),
             ("dish-10.jpg", "碗碗俠小碗裡的蒜苗炒臘肉")]
@@ -341,8 +349,8 @@ def build_menu():
 <section class="menu-top">
   <div class="menu-top-text" data-rise>
     <h1>碗碗俠菜單</h1>
-    <p class="lede">台中西屯的個人熱炒：現炒 {N_FRESH} 道一人份，小碗菜 {N_BOWL} 道自選，內用白飯吃到飽。</p>
-    <p class="menu-jump"><a href="#fresh">現炒</a><a href="#stirfry">家常熱炒</a><a href="#steamed">特色蒸菜</a><a href="#soup">湯</a><a href="#rice">白飯與外帶</a></p>
+    <p class="lede">台中西屯的個人熱炒：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道自己拿，內用白飯吃到飽。</p>
+    <p class="menu-jump"><a href="#fresh">現炒主菜</a><a href="#bowls">功夫小碗菜</a><a href="#steamed">特色蒸菜</a><a href="#soup">湯</a><a href="#rice">白飯與外帶</a></p>
   </div>
   <div class="menu-top-photo"><img src="/assets/img/hero-24.jpg" alt="綠邊碗碗俠飯碗，碗緣寫著一人開桌也澎湃，空心菜炒肉片蓋在白飯上" width="1200" height="1500" fetchpriority="high"></div>
 </section>
@@ -440,12 +448,12 @@ def main():
     social = "\n".join(f"- {k}: {v}" for k, v in SITE["social"].items())
     write("llms.txt", f"""# {SITE['name']} {SITE['name_en']}
 
-> 台中西屯的個人熱炒。六道現炒一人份上桌，也有大菜小作的小碗菜可以自選，一個人也能點滿一桌。
+> 台中西屯的個人熱炒。現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。
 
 - 地址：{SITE['address_full']}（{SITE['landmark']}）
 - 開幕：{SITE['opening_text']}
 - 營業時間：{SITE['hours']['label']} {SITE['hours']['opens']}–{SITE['hours']['closes']}，{SITE['hours']['note']}
-- 菜單：{URL}/menu/（現炒 {N_FRESH} 道、小碗菜 {N_BOWL} 道，價格開幕前公布）
+- 菜單：{URL}/menu/（現炒主菜 {N_FRESH} 道、功夫小碗菜 {N_BOWL} 道，價格開幕前公布）
 - 白飯：{MENU['rice']}
 - LINE 官方帳號：{SITE['line_id']}（{SITE['line_url']}）
 {social}

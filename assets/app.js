@@ -74,8 +74,8 @@
         return;
       }
       var parts = [];
-      if (fresh.length) parts.push('現炒 ' + fresh.length + ' 道');
-      if (bowl.length) parts.push('小碗菜 ' + bowl.length + ' 碗');
+      if (fresh.length) parts.push('現炒主菜 ' + fresh.length + ' 道');
+      if (bowl.length) parts.push('功夫小碗菜 ' + bowl.length + ' 碗');
       count.textContent = parts.join('、') + '，白飯吃到飽';
       list.textContent = fresh.concat(bowl).join('・');
     };
