@@ -82,7 +82,7 @@
       picks.forEach(function (p) { if (p.checked) (p.dataset.kind === '現炒' ? fresh : bowl).push(p.dataset.name); });
       if (!fresh.length && !bowl.length) {
         count.textContent = '還沒勾';
-        list.textContent = '點菜照片上的＋，這裡會排出你的一桌。';
+        list.textContent = '點每道菜的＋，這裡會排出你的一桌。';
         return;
       }
       var parts = [];

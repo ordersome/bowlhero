@@ -271,36 +271,36 @@ def dish_src(code):
     return f if (ROOT / "assets" / "img" / f).exists() else None
 
 
-def two_lines(name):
-    """沒照片的菜，菜名字卡排兩行。"""
-    n = len(name)
-    if n <= 3:
-        return name
-    cut = {4: 2, 5: 2, 7: 4}.get(n, 4 if name.endswith("蓋飯") else n // 2)
-    return name[:cut] + "\n" + name[cut:]
+def pick_box(it):
+    kind = "現炒" if it["kind"] == "fresh" else "小碗"
+    return (f'<input type="checkbox" class="pick" data-name="{E(it["name"])}" data-kind="{kind}">'
+            '<span class="box" aria-hidden="true"></span>')
 
 
-def dish_card(it, checkable=True):
-    """菜單卡：照片＋菜名＋說明；可勾選的話右上角有圓圈，勾了算進「我的一人桌」。"""
-    box = ""
-    if checkable:
-        kind = "現炒" if it["kind"] == "fresh" else "小碗"
-        box = (f'<input type="checkbox" class="pick" data-name="{E(it["name"])}" data-kind="{kind}">'
-               '<span class="box" aria-hidden="true"></span>')
-    src = dish_src(it["code"])
-    if src:
-        where = "碗碗俠綠邊飯碗裡的" if it["kind"] == "fresh" else "碗碗俠小碗裡的"
-        photo = f'<span class="dish-photo">{img(src, where + it["name"], 640, 800)}</span>'
-    else:
-        _, imgs = kimgs(two_lines(it["name"]), "deep")
-        photo = (f'<span class="dish-photo none"><span class="dish-type">{imgs or E(it["name"])}</span>'
-                 '<span class="soon">照片準備中</span></span>')
-    return (f'<li><label class="dish">{box}{photo}<span class="dish-name">{E(it["name"])}</span>'
+def dish_card(it):
+    """有照片的菜：照片＋菜名＋說明，右上角＋可以加進「我的一人桌」。"""
+    where = "碗碗俠綠邊飯碗裡的" if it["kind"] == "fresh" else "碗碗俠小碗裡的"
+    photo = f'<span class="dish-photo">{img(dish_src(it["code"]), where + it["name"], 640, 800)}</span>'
+    return (f'<li><label class="dish">{pick_box(it)}{photo}<span class="dish-name">{E(it["name"])}</span>'
             f'<span class="dish-desc">{E(it["desc"])}</span></label></li>')
 
 
-def dish_grid(items, cls=""):
-    return f'<ul class="dish-grid{" " + cls if cls else ""}">' + "".join(dish_card(i) for i in items) + "</ul>"
+def dish_line(it):
+    """還沒有照片的菜：只放文字。"""
+    return (f'<li><label class="dish-line">{pick_box(it)}<span class="dish-name">{E(it["name"])}</span>'
+            f'<span class="dish-desc">{E(it["desc"])}</span></label></li>')
+
+
+def dish_grid(items):
+    """同一類的菜：有照片的排成照片卡，沒照片的接在下面只放文字。"""
+    pics = [i for i in items if dish_src(i["code"])]
+    rest = [i for i in items if not dish_src(i["code"])]
+    out = ""
+    if pics:
+        out += '<ul class="dish-grid">' + "".join(dish_card(i) for i in pics) + "</ul>"
+    if rest:
+        out += '<ul class="dish-list">' + "".join(dish_line(i) for i in rest) + "</ul>"
+    return out
 
 
 def menu_item(it, checkable=True):
@@ -358,7 +358,7 @@ def build_home():
     desc = (f"碗碗俠是台中西屯的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
             f"功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。{SITE['opening_text']}。")
     picks = [ITEMS[c] for c in MENU["home_picks"]]
-    fresh = dish_grid([i for i in picks if i["kind"] == "fresh"], "cols3")
+    fresh = dish_grid([i for i in picks if i["kind"] == "fresh"])
     bowls = dish_grid([i for i in picks if i["kind"] == "bowl"])
     hook_words, hook_imgs = kimgs("一個人吃飯很可憐？\n那是還沒看過這個托盤。")
     hook = f'<span class="vh">{E(hook_words)}</span><span class="hook-img">{hook_imgs}</span>' if hook_imgs else f'<span class="hook-txt">{E(hook_words)}</span>'
@@ -510,7 +510,7 @@ def build_home():
   <div class="sheet wide" data-rise>
     {scallop('up')}
     {kt("h2", "首波菜單")}
-    <p class="note">你第一碗點什麼？點照片右上角的＋，排一桌給自己。價格開幕前公布。</p>
+    <p class="note">你第一碗點什麼？點每道菜的＋，排一桌給自己。價格開幕前公布。</p>
     <div class="group">{kt("h3", "現炒主菜")}<p class="group-intro">一人一份，點了才下鍋</p>{fresh}</div>
     <div class="group">{kt("h3", "功夫小碗菜")}<p class="group-intro">大菜小作，排好讓你自己拿</p>{bowls}</div>
     {tally()}
@@ -565,10 +565,10 @@ def build_menu():
             "內用白飯吃到飽，台中西屯漢口路一段。")
     groups = []
     intro = lambda t: f'<p class="group-intro">{E(t)}</p>' if t else ""
-    ul = lambda s, cls="": dish_grid([ITEMS[i["code"]] for i in s["items"]], cls)
+    ul = lambda s: dish_grid([ITEMS[i["code"]] for i in s["items"]])
     fc, bc = MENU["courses"]["fresh"], MENU["courses"]["bowl"]
     for s in course_sections("fresh"):
-        groups.append(f'<div class="group" id="{s["id"]}" data-rise>{kt("h3", fc["name"])}{intro(fc["intro"])}{ul(s, "cols3")}</div>')
+        groups.append(f'<div class="group" id="{s["id"]}" data-rise>{kt("h3", fc["name"])}{intro(fc["intro"])}{ul(s)}</div>')
     groups.append(f'<div class="course-head" id="bowls" data-rise>{kt("h3", bc["name"])}{intro(bc["intro"])}</div>')
     for s in course_sections("bowl"):
         groups.append(f'<div class="group sub" id="{s["id"]}" data-rise>{pill(s["name"])}{intro(s.get("intro"))}{ul(s)}</div>')
@@ -589,7 +589,7 @@ def build_menu():
   <div class="sheet wide menu-sheet">
     {scallop('up')}
     {kt("h2", "首波菜色", "sheet-title")}
-    <p class="note">{E(MENU['note'].removeprefix('首波菜色。'))}點照片右上角的＋，排一桌給自己。</p>
+    <p class="note">{E(MENU['note'].removeprefix('首波菜色。'))}點每道菜的＋，排一桌給自己。</p>
     {''.join(groups)}
     {tally()}
     <div class="group" id="rice" data-rise><h3>白飯與外帶</h3><p class="rice">{E(MENU['rice'])}</p><p class="rice">{E(MENU['takeout'])}</p></div>
