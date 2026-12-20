@@ -316,7 +316,7 @@ def build_home():
 
 def build_menu():
     title = f"菜單｜{SITE['name']} 個人熱炒・大菜小作"
-    desc = (f"碗碗俠菜單：現炒{N_FRESH}道一人份，小碗菜{N_BOWL}道（家常熱炒、糖醋、川香、特色蒸菜、湯、冷盤）。"
+    desc = (f"碗碗俠菜單：現炒 {N_FRESH} 道一人份，小碗菜 {N_BOWL} 道（家常熱炒、糖醋、川香、特色蒸菜、湯、冷盤）。"
             "內用白飯吃到飽，台中西屯漢口路一段。")
     groups = []
     for s in MENU["sections"]:
