@@ -205,7 +205,7 @@ def build_home():
         for i, (f, a) in enumerate(hero_imgs))
 
     tabs = [
-        ("fresh", "現炒", "六道現炒，一人一份",
+        ("fresh", "現炒", "為你一個人現炒上菜",
          "蔥爆、沙茶、炒飯、蓋飯，點了才下鍋。想吃熱炒，不用等人揪，一個人就開吃。",
          "dish-20-sq.jpg", "綠邊碗碗俠飯碗，牛肉高麗菜炒好蓋在白飯上"),
         ("bowl", "小碗菜", "大菜小作，小碗自選",
@@ -231,7 +231,7 @@ def build_home():
         ("想吃現炒，再點一道", "六道現炒點了才下鍋，一人一份上桌。", "dish-22.jpg", "綠邊碗碗俠飯碗，空心菜炒牛肉片蓋在白飯上"),
         ("配一碗湯", "排骨湯也是一人一碗，脆筍、蘿蔔、玉米輪著上。", "dish-09.jpg", "附蓋子的碗碗俠湯碗，裡面是排骨湯"),
         ("白飯吃到飽", "現炒套餐白飯吃到飽；點小碗菜，白飯加購 15 元，一樣吃到飽。", "dish-25.jpg", "綠邊碗碗俠飯碗，白飯上蓋著空心菜炒肉片"),
-        ("最後結帳", "挑好、點好就去櫃台結帳。餓了不用忍，熱的馬上來。", "dish-18.jpg", "碗碗俠小碗裡蓋滿蒜蓉的蒸菜"),
+        ("最後結帳", "餓了不用忍，熱菜馬上來。", "dish-18.jpg", "碗碗俠小碗裡蓋滿蒜蓉的蒸菜"),
         ("下週再來，有新菜", "小碗菜每週輪換，週週有新菜吃不膩。", "dish-12.jpg", "碗碗俠小碗裡的青椒炒肉片"),
     ]
     step_html = "".join(
@@ -248,7 +248,7 @@ def build_home():
     <div class="hero-body">
       <img class="wordmark" src="/assets/img/wordmark-green.png" width="463" height="150" alt="碗碗俠 BOWL HERO">
       <h1>台中個人熱炒<br>一人開桌，熱炒自由</h1>
-      <p class="lede">碗碗俠 BOWL HERO 在台中西屯漢口路一段，長榮桂冠旁。{E(SITE['opening_text'])}。</p>
+      <p class="lede">讓一個人，也能點一桌熱菜。碗碗俠 BOWL HERO 在台中西屯漢口路一段，長榮桂冠旁。{E(SITE['opening_text'])}。</p>
       <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
     </div>
     <nav class="hero-links" aria-label="頁面導覽">
@@ -263,7 +263,7 @@ def build_home():
 <section class="show" id="ways">
   <div class="plate">{plates}</div>
   <div class="show-text" data-rise>
-    <h2>熱炒自由，一個人也行</h2>
+    <h2>點兩道吃不完，點一道又不甘心</h2>
     <div class="tabs" role="tablist" aria-label="三種吃法">{tab_btns}</div>
     {panes}
     <div class="cells">
