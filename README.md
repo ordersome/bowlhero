@@ -1,0 +1,57 @@
+# 碗碗俠 BOWL HERO 官網
+
+網址：https://bowlhero.ordersome.com.tw/
+台中個人熱炒，西屯漢口路一段 2–6 號，2027 年 1 月 10 日試營運開幕。
+
+這是一個靜態網站：`build.py` 讀 `data/` 裡的 JSON 和 Markdown，產生 `docs/`，再由 GitHub Pages（main 分支的 `/docs`）發布。
+DNS 設在 Cloudflare：`bowlhero` 的 CNAME 指到 `ordersome.github.io`，代理要關掉（DNS only）。
+
+## 改內容、重建
+
+```bash
+python3 build.py        # 重新產生 docs/
+cd docs && python3 -m http.server 8765   # 本機預覽 http://127.0.0.1:8765/
+git add -A && git commit -m "..." && git push   # 推上去，一兩分鐘後網站就會更新
+```
+
+| 要改什麼 | 改哪個檔 |
+|---|---|
+| 店名、地址、營業時間、LINE、社群連結 | `data/site.json`（店名、地址、電話要跟 Google 商家檔案一字不差） |
+| 菜單（31 道，不寫價格） | `data/menu.json` |
+| 首頁「本週菜色」 | `data/weekly.json` |
+| 每週新菜介紹頁 `/news/…/` | `data/news/*.md` |
+| 樣式、互動 | `assets/style.css`、`assets/app.js` |
+| 菜品照、圓章、招牌字 | `tools/prep_images.py`（從 iCloud 的碗碗俠資料夾找原圖、裁切） |
+| 分享預覽圖 og.png | `tools/og.html`，用 Chrome headless 截圖（指令寫在下面） |
+
+## 每週新菜（跟每週發文一起做）
+
+阿寧或店長給菜名、一句介紹、實拍照之後：
+
+1. 照片裁成 800×1000，放到 `assets/img/news/`。
+2. 新增 `data/news/2027-01-12-菜名.md`：
+
+   ```markdown
+   ---
+   dish: 菜名
+   date: 2027-01-12
+   summary: 一句話介紹（會變成搜尋結果的描述）
+   image: 2027-01-12.jpg
+   image_alt: 照片裡是什麼
+   ---
+   第一段介紹。
+
+   第二段介紹。
+   ```
+
+3. 改 `data/weekly.json`：`week` 填那週星期一的日期，`dishes` 放這週新菜的 `{"name": "...", "desc": "..."}`，`news` 填上一步的檔名（不含 `.md`）。
+4. 如果新菜要長期上菜單，也把它加進 `data/menu.json` 對應的區。
+5. `python3 build.py`，推上去。sitemap.xml 和 llms.txt 會自動加上新頁。
+
+文案照 iCloud `◼︎碗碗俠/05｜行銷規劃/文案風格.md`：不寫價格；「現炒」只用在 U1–U6 這六道；全文不准出現「扛」；不寫尷尬。
+
+## 其他
+
+- og.png：`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --window-size=1200,630 --screenshot=assets/img/og.png "file://$PWD/tools/og.html"`
+- 每頁都有自己的 title、description、og、canonical；首頁和菜單頁有 Restaurant JSON-LD，菜單頁另外有 hasMenu。
+- `docs/CNAME` 是 build.py 寫的，不要刪，刪了 GitHub Pages 的自訂網域就會不見。
