@@ -198,6 +198,45 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .course-head + .group { margin-top: 40px; }
 .group-intro { margin-top: 6px; font-size: var(--t5); color: var(--soft); }
 .group ul { margin: 24px auto 0; max-width: 420px; display: grid; gap: 16px; text-align: left; }
+.sheet.wide { max-width: 1120px; }
+.group > .kt { font-size: var(--t3); }
+.group.sub { margin-top: 64px; }
+.group.sub .pill { margin: 0 auto; }
+
+/* 菜單卡：照片＋菜名＋說明 */
+/* 用 flex 排，最後一排不滿時置中（像菜單一樣） */
+.group .dish-grid { --cols: 4; --gx: 20px; margin: 28px 0 0; max-width: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 32px var(--gx); text-align: left; }
+.group .dish-grid.cols3 { --cols: 3; }
+.dish-grid > li { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gx)) / var(--cols)); min-width: 0; }
+.dish { position: relative; display: block; cursor: default; }
+.dish:has(.pick) { cursor: pointer; }
+.dish-photo {
+  display: block; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: var(--lightg);
+  transition: transform .3s var(--ease), outline-color .2s; outline: 4px solid transparent; outline-offset: -4px;
+}
+.dish-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dish:hover .dish-photo { transform: translateY(-4px); }
+.dish:has(.pick:checked) .dish-photo { outline-color: var(--g); }
+.dish-photo.none { display: grid; place-items: center; align-content: center; gap: 14px; padding: 16px; text-align: center; }
+.dish-type { font-size: clamp(30px, 3vw, 40px); font-weight: 800; color: var(--deep); line-height: 1.1; }
+.dish-type img { display: inline-block; width: calc(var(--w) * 1em); max-width: 100%; height: auto; }
+.soon { font-size: 13px; color: var(--deep); opacity: .7; }
+.dish-name { display: block; margin-top: 14px; font-size: 18px; font-weight: 800; line-height: 1.35; color: var(--deep); }
+.dish-desc { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.dish .pick { position: absolute; opacity: 0; width: 1px; height: 1px; } /* taste-skill-ignore: 隱藏的原生勾選框，不是線 */
+.dish .box {
+  position: absolute; top: 12px; right: 12px; z-index: 1; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--white); transition: background-color .2s, transform .2s;
+}
+.dish:hover .box { transform: scale(1.1); }
+.dish .pick:focus-visible + .box { outline: 3px solid var(--gold); outline-offset: 2px; }
+.dish .box::before { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; font-weight: 800; line-height: 1; color: var(--g); }
+.dish .pick:checked + .box { background: var(--g); }
+.dish .pick:checked + .box::before { content: none; }
+.dish .pick:checked + .box::after {
+  content: ""; position: absolute; left: 14px; top: 8px; width: 7px; height: 14px;
+  border: solid var(--white); border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
 .item { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: start; cursor: default; }
 .item .item-name { font-weight: 800; grid-column: 2; color: var(--deep); }
 .item .item-desc { grid-column: 2; font-size: var(--t5); color: var(--soft); }
@@ -286,12 +325,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .menu-jump a { background: var(--white); color: var(--g); font-weight: 800; padding: 10px 16px; border-radius: 999px; text-decoration: none; transition: transform .2s, background-color .2s; }
 .menu-jump a:hover { background: var(--gold); transform: translateY(-2px); }
 .menu-top-photo img { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 720px; object-fit: cover; border-radius: 24px; }
-.menu-main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; padding: 96px var(--m) 0; align-items: start; max-width: 1280px; margin: 0 auto; }
+.menu-main { padding: 96px var(--m) 0; max-width: 1280px; margin: 0 auto; }
 .menu-plates { display: grid; gap: 24px; position: sticky; top: 24px; }
 .menu-plates.left { grid-column: 1 / span 3; }
 .menu-plates.right { grid-column: 10 / span 3; margin-top: 120px; }
 .menu-plates img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-img); }
-.menu-sheet { grid-column: 4 / span 6; margin: 12px 0 0; max-width: none; padding: 64px 48px; }
+.menu-sheet { margin: 12px auto 0; padding: 64px 56px; }
 .sheet .sheet-title { font-size: var(--t2); }
 .news-main { padding: 48px var(--m) 0; }
 .news-main .sheet > img { margin: 32px auto; width: 100%; height: auto; border-radius: var(--r-img); }
@@ -316,6 +355,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* ---------- 平板 ---------- */
 @media (max-width: 1080px) {
+  .group .dish-grid { --cols: 3; }
   .extras { grid-template-columns: 1fr 1fr; }
   .rice-card { grid-column: 1 / -1; }
   .foot-panel { grid-template-columns: 140px 1fr; }
@@ -345,7 +385,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .steps { gap: 14px; margin-top: 32px; }
   .step h3 { font-size: var(--t3); }
   .sheet-wrap { padding: var(--gap) 16px 0; }
-  .sheet { padding: 40px 26px; }
+  .sheet { padding: 40px 16px; }
   .visit-grid { grid-template-columns: minmax(0, 1fr); }
   .map { min-height: 320px; height: 320px; }
   .foot-panel { grid-template-columns: 96px 1fr; gap: 20px 24px; }
@@ -356,11 +396,18 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .menu-plates { position: static; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .menu-plates.left { margin-bottom: 40px; }
   .menu-plates.right { margin-top: 40px; }
-  .menu-sheet { padding: 40px 24px; }
+  .menu-sheet { padding: 40px 16px; }
 }
 
 /* ---------- 窄手機：全部排成一欄 ---------- */
 @media (max-width: 600px) {
+  .group .dish-grid, .group .dish-grid.cols3 { --cols: 2; --gx: 12px; row-gap: 24px; }
+  .dish-name { margin-top: 10px; font-size: 16px; }
+  .dish-desc { font-size: 13px; }
+  .dish .box { top: 8px; right: 8px; width: 32px; height: 32px; }
+  .dish .box::before { font-size: 22px; }
+  .dish .pick:checked + .box::after { left: 12px; top: 7px; }
+  .dish-type { font-size: 28px; }
   .craft-cards, .steps, .mood-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 32px; }
   .step { display: grid; grid-template-columns: auto 1fr 96px; grid-template-areas: "dot h img" "dot en img" "p p p"; text-align: left; align-items: center; column-gap: 14px; row-gap: 4px; }
   .step .dot { grid-area: dot; }

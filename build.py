@@ -173,7 +173,11 @@ def course_sections(kind):
 
 def course_ld(kind):
     c = MENU["courses"][kind]
-    item = lambda it: {"@type": "MenuItem", "name": it["name"], "description": it["desc"]}
+    def item(it):
+        d = {"@type": "MenuItem", "name": it["name"], "description": it["desc"]}
+        if dish_src(it["code"]):
+            d["image"] = f"{URL}/assets/img/{dish_src(it['code'])}"
+        return d
     secs = course_sections(kind)
     ld = {"@type": "MenuSection", "name": c["name"], "description": c["intro"]}
     if kind == "fresh":
@@ -244,7 +248,7 @@ def footer():
         links.append(f'<li><a href="{E(url)}" rel="noopener">{name} {handle}</a></li>')
     links.append(f'<li><a href="{E(SITE["maps_url"])}" rel="noopener">{E(SITE["address_full"])}</a></li>')
     return f"""<footer class="foot">
-  <div class="foot-panel" data-rise>
+  <div class="foot-panel">
     <img class="foot-mascot" src="/assets/img/mascot/m-stop.png" width="320" height="300" alt="" aria-hidden="true" loading="lazy">
     <div class="foot-msg">
       {kt("h2", "大俠留步，吃完再走")}
@@ -259,6 +263,44 @@ def footer():
 </body>
 </html>
 """
+
+
+def dish_src(code):
+    """有棚拍照的菜回傳圖片路徑（tools/prep_dishes.py 裁好的），沒有回傳 None。"""
+    f = f"menu/{code}.jpg"
+    return f if (ROOT / "assets" / "img" / f).exists() else None
+
+
+def two_lines(name):
+    """沒照片的菜，菜名字卡排兩行。"""
+    n = len(name)
+    if n <= 3:
+        return name
+    cut = {4: 2, 5: 2, 7: 4}.get(n, 4 if name.endswith("蓋飯") else n // 2)
+    return name[:cut] + "\n" + name[cut:]
+
+
+def dish_card(it, checkable=True):
+    """菜單卡：照片＋菜名＋說明；可勾選的話右上角有圓圈，勾了算進「我的一人桌」。"""
+    box = ""
+    if checkable:
+        kind = "現炒" if it["kind"] == "fresh" else "小碗"
+        box = (f'<input type="checkbox" class="pick" data-name="{E(it["name"])}" data-kind="{kind}">'
+               '<span class="box" aria-hidden="true"></span>')
+    src = dish_src(it["code"])
+    if src:
+        where = "碗碗俠綠邊飯碗裡的" if it["kind"] == "fresh" else "碗碗俠小碗裡的"
+        photo = f'<span class="dish-photo">{img(src, where + it["name"], 640, 800)}</span>'
+    else:
+        _, imgs = kimgs(two_lines(it["name"]), "deep")
+        photo = (f'<span class="dish-photo none"><span class="dish-type">{imgs or E(it["name"])}</span>'
+                 '<span class="soon">照片準備中</span></span>')
+    return (f'<li><label class="dish">{box}{photo}<span class="dish-name">{E(it["name"])}</span>'
+            f'<span class="dish-desc">{E(it["desc"])}</span></label></li>')
+
+
+def dish_grid(items, cls=""):
+    return f'<ul class="dish-grid{" " + cls if cls else ""}">' + "".join(dish_card(i) for i in items) + "</ul>"
 
 
 def menu_item(it, checkable=True):
@@ -316,8 +358,8 @@ def build_home():
     desc = (f"碗碗俠是台中西屯的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
             f"功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。{SITE['opening_text']}。")
     picks = [ITEMS[c] for c in MENU["home_picks"]]
-    fresh = "".join(menu_item(i) for i in picks if i["kind"] == "fresh")
-    bowls = "".join(menu_item(i) for i in picks if i["kind"] == "bowl")
+    fresh = dish_grid([i for i in picks if i["kind"] == "fresh"], "cols3")
+    bowls = dish_grid([i for i in picks if i["kind"] == "bowl"])
     hook_words, hook_imgs = kimgs("一個人吃飯很可憐？\n那是還沒看過這個托盤。")
     hook = f'<span class="vh">{E(hook_words)}</span><span class="hook-img">{hook_imgs}</span>' if hook_imgs else f'<span class="hook-txt">{E(hook_words)}</span>'
 
@@ -465,12 +507,12 @@ def build_home():
 </section>
 
 <section class="sheet-wrap" id="menu">
-  <div class="sheet" data-rise>
+  <div class="sheet wide" data-rise>
     {scallop('up')}
     {kt("h2", "首波菜單")}
-    <p class="note">你第一碗點什麼？勾幾道，排一桌給自己。價格開幕前公布。</p>
-    <div class="group"><h3>現炒主菜｜一人份</h3><ul>{fresh}</ul></div>
-    <div class="group"><h3>功夫小碗菜｜大菜小作</h3><ul>{bowls}</ul></div>
+    <p class="note">你第一碗點什麼？點照片右上角的＋，排一桌給自己。價格開幕前公布。</p>
+    <div class="group">{kt("h3", "現炒主菜")}<p class="group-intro">一人一份，點了才下鍋</p>{fresh}</div>
+    <div class="group">{kt("h3", "功夫小碗菜")}<p class="group-intro">大菜小作，排好讓你自己拿</p>{bowls}</div>
     {tally()}
     <p class="rice">{E(MENU['rice'])}</p>
     <p class="takeout">{E(MENU['takeout'])}</p>
@@ -481,8 +523,8 @@ def build_home():
 
 <section class="why">
   <div class="wrap why-grid">
-    <div class="why-photo" data-rise>{img("scene/scene-apron.jpg", "店員繫上綠色的碗碗俠圍裙")}</div>
-    <div class="why-text" data-rise>
+    <div class="why-photo">{img("scene/scene-apron.jpg", "店員繫上綠色的碗碗俠圍裙")}</div>
+    <div class="why-text">
       {pill("為什麼開碗碗俠", "gold")}
       {kt("h2", "每個人來到這個世界，\n都是一個人。", color="white")}
       <p>吃飯也是。所以我們把熱炒、桌菜、功夫菜，都做成一個人的份量。不用湊人數，想吃什麼，自己開一桌。</p>
@@ -493,7 +535,7 @@ def build_home():
 
 <section class="visit" id="visit">
   <div class="wrap visit-grid">
-    <div class="open-card" data-rise>
+    <div class="open-card">
       {pill("碗碗俠漢口店", "gold")}
       {kt("h2", "{2027.1.10（日）}\n試營運開幕", color="white", accent="gold")}
       <p class="addr">{E(SITE['address_full'])}</p>
@@ -503,7 +545,7 @@ def build_home():
     </div>
     <iframe class="map" title="碗碗俠在 Google 地圖上的位置" src="{E(SITE['maps_embed'])}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
   </div>
-  <div class="ask" data-rise>
+  <div class="ask">
     {kt("p", "你一個人最多點過幾道菜？", "ask-q")}
     <p>開幕那天，來開你自己的一桌。先加 LINE，開幕消息第一個知道。</p>
     <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
@@ -523,21 +565,13 @@ def build_menu():
             "內用白飯吃到飽，台中西屯漢口路一段。")
     groups = []
     intro = lambda t: f'<p class="group-intro">{E(t)}</p>' if t else ""
-    ul = lambda s: "<ul>" + "".join(menu_item(ITEMS[i["code"]]) for i in s["items"]) + "</ul>"
+    ul = lambda s, cls="": dish_grid([ITEMS[i["code"]] for i in s["items"]], cls)
     fc, bc = MENU["courses"]["fresh"], MENU["courses"]["bowl"]
     for s in course_sections("fresh"):
-        groups.append(f'<div class="group" id="{s["id"]}" data-rise><h3>{E(fc["name"])}｜一人份</h3>{intro(fc["intro"])}{ul(s)}</div>')
-    groups.append(f'<div class="course-head" id="bowls" data-rise><h3>{E(bc["name"])}｜大菜小作</h3>{intro(bc["intro"])}</div>')
+        groups.append(f'<div class="group" id="{s["id"]}" data-rise>{kt("h3", fc["name"])}{intro(fc["intro"])}{ul(s, "cols3")}</div>')
+    groups.append(f'<div class="course-head" id="bowls" data-rise>{kt("h3", bc["name"])}{intro(bc["intro"])}</div>')
     for s in course_sections("bowl"):
-        groups.append(f'<div class="group sub" id="{s["id"]}" data-rise><h4>{E(s["name"])}</h4>{intro(s.get("intro"))}{ul(s)}</div>')
-    left = [("dish-03.jpg", "碗碗俠小碗裡的糖醋里肌"),
-            ("dish-07.jpg", "碗碗俠小碗裡的肉餅蒸雞蛋"),
-            ("dish-10.jpg", "碗碗俠小碗裡的蒜苗炒臘肉")]
-    right = [("dish-14.jpg", "碗碗俠小碗裡的高湯高麗菜"),
-             ("dish-23.jpg", "碗碗俠小碗裡的油潑花枝扯麵"),
-             ("dish-11.jpg", "碗碗俠小碗裡的麻婆豆腐")]
-    col = lambda arr, cls: f'<div class="menu-plates {cls}" data-rise>' + "".join(
-        f'<img src="/assets/img/{f}" alt="{E(a)}" width="800" height="1000" loading="lazy">' for f, a in arr) + '</div>'
+        groups.append(f'<div class="group sub" id="{s["id"]}" data-rise>{pill(s["name"])}{intro(s.get("intro"))}{ul(s)}</div>')
     body = f"""<body class="menu-page">
 <a class="skip" href="#main">跳到主要內容</a>
 {topbar()}
@@ -552,18 +586,16 @@ def build_menu():
   <div class="menu-top-photo">{img("scene/scene-six.jpg", "深綠托盤上排著六個碗碗俠小碗，每碗一道不同的菜", lazy=False)}</div>
 </section>
 <div class="menu-main">
-  {col(left, 'left')}
-  <div class="sheet menu-sheet">
+  <div class="sheet wide menu-sheet">
     {scallop('up')}
     {kt("h2", "首波菜色", "sheet-title")}
-    <p class="note">{E(MENU['note'].removeprefix('首波菜色。'))}勾幾道，排一桌給自己。</p>
+    <p class="note">{E(MENU['note'].removeprefix('首波菜色。'))}點照片右上角的＋，排一桌給自己。</p>
     {''.join(groups)}
     {tally()}
     <div class="group" id="rice" data-rise><h3>白飯與外帶</h3><p class="rice">{E(MENU['rice'])}</p><p class="rice">{E(MENU['takeout'])}</p></div>
     <p class="sheet-hours">{E(SITE['address_full'])}<br>{E(SITE['hours']['label'])} {E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}・{E(SITE['opening_text'])}</p>
     {scallop('down')}
   </div>
-  {col(right, 'right')}
 </div>
 </main>
 """
