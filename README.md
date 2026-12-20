@@ -23,6 +23,7 @@ git add -A && git commit -m "..." && git push   # 推上去，一兩分鐘後網
 | 樣式、互動 | `assets/style.css`、`assets/app.js` |
 | 菜品照、圓章、招牌字 | `tools/prep_images.py`（從 iCloud 的碗碗俠資料夾找原圖、裁切） |
 | 分享預覽圖 og.png | `tools/og.html`，用 Chrome headless 截圖（指令寫在下面） |
+| 大標題的字（柑仔蜜） | `build.py` 裡的 `kt("h2", "標題")`，見下面「柑仔蜜標題圖」 |
 
 ## 每週新菜（跟每週發文一起做）
 
@@ -49,6 +50,16 @@ git add -A && git commit -m "..." && git push   # 推上去，一兩分鐘後網
 5. `python3 build.py`，推上去。sitemap.xml 和 llms.txt 會自動加上新頁。
 
 文案照正本 `~/Projects/wanwanxia-post/文案風格.md`（品牌色、字體、菜品照分類也在裡面）：不寫價格；「現炒」只用在 U1–U6 這六道；全文不准出現「扛」；不寫尷尬。U 六道在素材包裡有些是外送限定、午後限定（統籌總表衝突 10、待決 18），定案前官網菜單照現在的寫法，定了再改 `data/menu.json`。
+
+## 柑仔蜜標題圖
+大標題（首頁主標、區塊標題、兩種菜名、走進碗碗俠的步驟、頁尾那句）用柑仔蜜 jf-kamabit。柑仔蜜是付費字型，授權只能裝兩台、不能分享，**字型檔不能放進這個公開 repo 或網站**。
+
+做法：`python3 build.py` 時用這台 Mac 的 `~/Library/Fonts/jf-kamabit-1.0.otf` 把標題排成 PNG，放在 `assets/img/type/`。頁面放圖，旁邊放一段隱藏文字，給 Google 和讀屏軟體讀；沒用到的舊圖建置時會自動刪掉。
+
+- 改標題：直接改 `build.py` 裡 `kt(...)` 的文字，重建就會出新圖。綠底上的標題要加 `color="paper"` 出白字。
+- 柑仔蜜缺「・」。缺字的標題會自動退回一般文字。
+- 換到沒有柑仔蜜的電腦：出過的圖照用，新標題退回一般文字。
+- 菜名、內文、勾選單不用柑仔蜜，維持系統黑體。
 
 ## 其他
 

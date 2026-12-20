@@ -38,6 +38,9 @@ a { color: inherit; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 ::selection { background: var(--gold); color: var(--ink); }
+/* 柑仔蜜標題圖：圖的寬度跟著標題字級（--w 是幾個字寬），隱藏文字給 Google 和讀屏軟體 */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kt img { display: inline-block; vertical-align: top; width: calc(var(--w) * 1em); max-width: 100%; height: auto; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--paper); padding: 8px 14px; z-index: 10; }
 .skip:focus { left: 8px; }
 .num { font-variant-numeric: tabular-nums; }
@@ -107,7 +110,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .two h2 { font-size: var(--t1); line-height: 1.1; }
 .two-head p { font-size: var(--t3); font-weight: 700; max-width: 18em; }
 .two-cols { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
-.course img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.course > img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
 .course h3 { margin-top: 28px; font-size: var(--t1); line-height: 1.1; }
 .course-lead { margin-top: 10px; font-size: var(--t3); font-weight: 800; }
 .course p:not(.course-lead) { margin-top: 14px; max-width: 30em; }
@@ -184,7 +187,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .step { display: flex; flex-direction: column; }
 .step h3 { font-size: var(--t3); }
 .step p { margin-top: 10px; color: var(--ink-soft); min-height: 3.2em; }
-.step img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; margin-top: 24px; }
+.step > img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; margin-top: 24px; }
 .step .cap { align-self: flex-start; margin-top: 8px; font-size: var(--t5); color: var(--ink-soft); }
 .step:nth-child(3n+2) { margin-top: 96px; }
 .step:nth-child(3n) { margin-top: 40px; }
@@ -239,7 +242,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .menu-sheet { grid-column: 4 / span 6; margin: 12px 0 0; max-width: none; padding: 64px 48px; }
 .sheet .sheet-title { font-size: var(--t2); }
 .news-main { padding: 48px var(--m) var(--gap); }
-.news-main .sheet img { margin: 32px auto; width: 100%; height: auto; }
+.news-main .sheet > img { margin: 32px auto; width: 100%; height: auto; }
 .news-main .sheet p { margin-top: 16px; text-align: left; }
 
 /* ---------- 進場動態（沒有 JS 時全部照常顯示） ---------- */
@@ -282,7 +285,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .step:nth-child(n) { margin-top: 0; }
   .step:nth-child(even) { margin-top: 56px; }
   .step p { font-size: var(--t5); min-height: 0; }
-  .step img { margin-top: 14px; }
+  .step > img { margin-top: 14px; }
   .visit { min-height: 0; display: flex; flex-direction: column; }
   .map { position: relative; height: 70svh; }
   .visit-card { position: relative; top: 0; margin: -80px 16px 0; width: auto; max-width: none; }

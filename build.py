@@ -35,6 +35,70 @@ N_FRESH = sum(len(s["items"]) for s in MENU["sections"] if s["kind"] == "fresh")
 N_BOWL = sum(len(s["items"]) for s in MENU["sections"] if s["kind"] == "bowl")
 
 
+# ---------- 柑仔蜜標題圖 ----------
+# 柑仔蜜（jf-kamabit）是付費字型，授權不能公開分享，所以字型檔不上網站：
+# 建置時在這台 Mac 用字型排成 PNG，頁面放圖，旁邊留隱藏文字給 Google 和讀屏軟體。
+# 換到沒有字型的電腦建置：已經出過的圖照用，新的字就退回一般文字。
+
+FONT = Path.home() / "Library/Fonts/jf-kamabit-1.0.otf"
+TYPE_DIR = ROOT / "assets" / "img" / "type"
+TYPE_INK = {"ink": (31, 86, 50, 255), "paper": (255, 255, 255, 255)}  # 綠字放白底、白字放綠底
+TYPE_PX = 160
+TYPE_USED = set()
+
+
+def kama_png(text, color="ink"):
+    import hashlib
+    name = hashlib.md5(f"v1|{color}|{text}".encode()).hexdigest()[:12] + ".png"
+    src = TYPE_DIR / name
+    if not src.exists():
+        if not FONT.exists():
+            return None
+        from fontTools.ttLib import TTFont
+        from PIL import Image, ImageDraw, ImageFont
+        cmap = TTFont(str(FONT)).getBestCmap()
+        if any(ord(c) not in cmap for c in text if not c.isspace()):
+            return None
+        f = ImageFont.truetype(str(FONT), TYPE_PX)
+        ref = f.getbbox("國")
+        pad = round(TYPE_PX * .06)
+        top, bottom = ref[1] - pad, ref[3] + pad
+        l, _, r, _ = f.getbbox(text)
+        im = Image.new("RGBA", (r - l + 2 * pad, bottom - top), (0, 0, 0, 0))
+        ImageDraw.Draw(im).text((pad - l, -top), text, font=f, fill=TYPE_INK[color])
+        TYPE_DIR.mkdir(parents=True, exist_ok=True)
+        im.save(src, optimize=True)
+    from PIL import Image
+    w, h = Image.open(src).size
+    dst = OUT / "assets" / "img" / "type" / name
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dst)
+    TYPE_USED.add(name)
+    return name, w, h
+
+
+def kt(tag, text, cls="", color="ink"):
+    """標題用柑仔蜜圖；text 用換行分行。"""
+    lines = text.split("\n")
+    imgs = []
+    for ln in lines:
+        r = kama_png(ln, color)
+        if r is None:
+            return f'<{tag}{f' class="{cls}"' if cls else ""}>{"<br>".join(E(x) for x in lines)}</{tag}>'
+        name, w, h = r
+        imgs.append(f'<img src="/assets/img/type/{name}" width="{w // 2}" height="{h // 2}" '
+                    f'style="--w:{w / TYPE_PX:.3f}" alt="" aria-hidden="true">')
+    return f'<{tag} class="kt{" " + cls if cls else ""}"><span class="vh">{E(" ".join(lines))}</span>{"<br>".join(imgs)}</{tag}>'
+
+
+def clean_type_dir():
+    for d in (TYPE_DIR, OUT / "assets" / "img" / "type"):
+        if d.exists():
+            for f in d.glob("*.png"):
+                if f.name not in TYPE_USED:
+                    f.unlink()
+
+
 # ---------- 共用片段 ----------
 
 def restaurant_ld(with_menu=False):
@@ -148,7 +212,7 @@ def footer():
     {scallop('up')}
     <div class="foot-grid">
       <div class="foot-msg">
-        <h2>大俠留步，吃完再走</h2>
+        {kt("h2", "大俠留步，吃完再走")}
         <p>碗碗俠是{E(SITE['company'])}的品牌，跟<a href="{E(SITE['company_url'])}">{E(SITE['sister_brand'])}</a>是姊妹品牌。</p>
         <p>開幕消息和每週新菜，加 LINE 好友第一個知道。</p>
       </div>
@@ -194,7 +258,7 @@ def weekly_section():
     more = f'<p><a class="link" href="/news/{E(WEEKLY["news"])}/">看本週新菜介紹</a></p>' if WEEKLY.get("news") else ""
     return f"""<section class="weekly" id="weekly">
   <div class="weekly-inner" data-rise>
-    <h2>本週菜色</h2>
+    {kt("h2", "本週菜色")}
     <p class="note">{E(WEEKLY.get('week', ''))} 這週新上的菜。</p>
     <ul class="weekly-list">{lis}</ul>
     {more}
@@ -225,7 +289,7 @@ def build_home():
     ]
     course_html = "".join(
         f'<article class="course" data-rise><img src="/assets/img/{img}" alt="{E(alt)}" width="960" height="960" loading="lazy">'
-        f'<h3>{E(c["name"])}</h3><p class="course-lead">{E(lead)}</p><p>{E(d)}</p><p class="course-rice">{E(r)}</p></article>'
+        + kt("h3", c["name"]) + f'<p class="course-lead">{E(lead)}</p><p>{E(d)}</p><p class="course-rice">{E(r)}</p></article>'
         for img, alt, c, lead, d, r in courses)
 
     steps = [
@@ -237,7 +301,7 @@ def build_home():
         ("找位子坐下", "二樓也有座位，慢慢吃。", "seat-2f.jpg", "碗碗俠二樓客席的 3D 示意圖：長桌、綠色椅墊，盡頭牆上是書法山水和碗碗俠", "二樓客席 3D 示意圖"),
     ]
     step_html = "".join(
-        f'<li class="step" data-rise><h3>{E(h)}</h3><p>{E(p)}</p>'
+        f'<li class="step" data-rise>{kt("h3", h)}<p>{E(p)}</p>'
         f'<img src="/assets/img/{img}" alt="{E(alt)}" width="800" height="1000" loading="lazy">'
         + (f'<span class="cap">{E(cap)}</span>' if cap else "") + '</li>'
         for h, p, img, alt, cap in steps)
@@ -250,7 +314,7 @@ def build_home():
     <div class="stripe" aria-hidden="true">{'<i></i>' * 24}</div>
     <div class="hero-body">
       <img class="wordmark" src="/assets/img/wordmark-green.png" width="463" height="150" alt="碗碗俠 BOWL HERO">
-      <h1>台中個人熱炒<br>一人開桌，熱炒自由</h1>
+      {kt("h1", "台中個人熱炒\n一人開桌，熱炒自由")}
       <p class="lede">讓一個人，也能點一桌熱菜。碗碗俠 BOWL HERO 在台中西屯漢口路一段，長榮桂冠旁。{E(SITE['opening_text'])}。</p>
       <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
     </div>
@@ -265,7 +329,7 @@ def build_home():
 
 <section class="two" id="ways">
   <div class="two-head" data-rise>
-    <h2>兩種菜，一個托盤</h2>
+    {kt("h2", "兩種菜，一個托盤")}
     <p>點兩道吃不完，點一道又不甘心。</p>
   </div>
   <div class="two-cols">{course_html}</div>
@@ -277,7 +341,7 @@ def build_home():
 
 <section class="how" id="how">
   <div class="how-head" data-rise>
-    <h2>走進碗碗俠</h2>
+    {kt("h2", "走進碗碗俠")}
     <p class="how-lede">進門就看得到綠色指引燈箱，跟著走就點好了。</p>
   </div>
   <ol class="steps">{step_html}</ol>
@@ -286,7 +350,7 @@ def build_home():
 <section class="sheet-wrap" id="menu">
   <div class="sheet" data-rise>
     {scallop('up')}
-    <h2>首波菜單</h2>
+    {kt("h2", "首波菜單")}
     <p class="note">勾幾道，排一桌給自己。價格開幕前公布。</p>
     <div class="group"><h3>現炒主菜｜一人份</h3><ul>{fresh}</ul></div>
     <div class="group"><h3>功夫小碗菜｜大菜小作</h3><ul>{bowls}</ul></div>
@@ -302,7 +366,7 @@ def build_home():
 <section class="visit" id="visit">
   <iframe class="map" title="碗碗俠在 Google 地圖上的位置" src="{E(SITE['maps_embed'])}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
   <div class="visit-card" data-rise>
-    <h2>來店裡吃</h2>
+    {kt("h2", "來店裡吃")}
     <p class="addr">{E(SITE['address_line1'])}<br>{E(SITE['address_line2'])}</p>
     <p class="landmark">{E(SITE['landmark'])}。</p>
     <div class="hours">{hours_rows()}</div>
@@ -348,7 +412,7 @@ def build_menu():
 <main id="main">
 <section class="menu-top">
   <div class="menu-top-text" data-rise>
-    <h1>碗碗俠菜單</h1>
+    {kt("h1", "碗碗俠菜單", color="paper")}
     <p class="lede">台中西屯的個人熱炒：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道自己拿，內用白飯吃到飽。</p>
     <p class="menu-jump"><a href="#fresh">現炒主菜</a><a href="#bowls">功夫小碗菜</a><a href="#steamed">特色蒸菜</a><a href="#soup">湯</a><a href="#rice">白飯與外帶</a></p>
   </div>
@@ -358,7 +422,7 @@ def build_menu():
   {col(left, 'left')}
   <div class="sheet menu-sheet">
     {scallop('up')}
-    <h2 class="sheet-title">首波菜色</h2>
+    {kt("h2", "首波菜色", "sheet-title")}
     <p class="note">{E(MENU['note'].removeprefix('首波菜色。'))}勾幾道，排一桌給自己。</p>
     {''.join(groups)}
     {tally()}
@@ -411,7 +475,7 @@ def build_news():
 <main id="main" class="news-main">
   <article class="sheet" data-rise>
     {scallop('up')}
-    <h1>本週新菜<br>{E(meta.get('dish', slug))}</h1>
+    {kt("h1", "本週新菜\n" + meta.get('dish', slug))}
     <p class="note">{E(meta.get('date', ''))}</p>
     {img_html}
     {''.join(f'<p>{E(x)}</p>' for x in paras)}
@@ -462,8 +526,9 @@ def main():
     write("CNAME", URL.split("//", 1)[1] + "\n")
     write(".nojekyll", "")
     write("404.html", head(f"找不到這一頁｜{SITE['name']}", "這一頁不存在。", "/404.html", []) +
-          f"""<body class="menu-page"><main id="main" class="news-main"><div class="sheet">{scallop('up')}<h1>這一頁不存在</h1>
+          f"""<body class="menu-page"><main id="main" class="news-main"><div class="sheet">{scallop('up')}{kt("h1", "這一頁不存在")}
 <p class="note">可能是網址打錯了。</p><a class="btn" href="/">回碗碗俠首頁</a>{scallop('down')}</div></main>""" + footer())
+    clean_type_dir()
     print("built", sorted(str(p.relative_to(OUT)) for p in OUT.rglob("*.html")))
 
 
