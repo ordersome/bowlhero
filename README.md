@@ -1,7 +1,7 @@
 # 碗碗俠 BOWL HERO 官網
 
 網址：https://bowlhero.ordersome.com.tw/
-台中個人熱炒，西屯漢口路一段 2–6 號，2027 年 1 月 10 日試營運開幕。
+台中個人熱炒，漢口路一段 2–6 號，2027 年 1 月 10 日試營運開幕。
 
 這是一個靜態網站：`build.py` 讀 `data/` 裡的 JSON 和 Markdown，產生 `docs/`，再由 GitHub Pages（main 分支的 `/docs`）發布。
 DNS 設在 Cloudflare：`bowlhero` 的 CNAME 指到 `ordersome.github.io`，代理要關掉（DNS only）。

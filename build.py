@@ -108,7 +108,7 @@ def restaurant_ld(with_menu=False):
         "@id": f"{URL}/#restaurant",
         "name": SITE["name"],
         "alternateName": f"{SITE['name']} {SITE['name_en']}",
-        "description": "台中西屯的個人熱炒：現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份，自己拿。",
+        "description": "台中漢口的個人熱炒：現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份，自己拿。",
         "url": f"{URL}/",
         "image": [f"{URL}/assets/img/og.png", f"{URL}/assets/img/hero-24.jpg"],
         "logo": f"{URL}/assets/img/emblem.png",
@@ -267,8 +267,8 @@ def weekly_section():
 
 
 def build_home():
-    title = f"{SITE['name']} {SITE['name_en']}｜台中個人熱炒・西屯漢口路"
-    desc = (f"碗碗俠是台中西屯的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
+    title = f"{SITE['name']} {SITE['name_en']}｜台中個人熱炒・漢口路一段"
+    desc = (f"碗碗俠是台中漢口的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
             f"功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。{SITE['opening_text']}。")
     picks = [ITEMS[c] for c in MENU["home_picks"]]
     fresh = "".join(menu_item(i) for i in picks if i["kind"] == "fresh")
@@ -315,7 +315,7 @@ def build_home():
     <div class="hero-body">
       <img class="wordmark" src="/assets/img/wordmark-green.png" width="463" height="150" alt="碗碗俠 BOWL HERO">
       {kt("h1", "台中個人熱炒\n一人開桌，熱炒自由")}
-      <p class="lede">讓一個人，也能點一桌熱菜。碗碗俠 BOWL HERO 在台中西屯漢口路一段，長榮桂冠旁。{E(SITE['opening_text'])}。</p>
+      <p class="lede">讓一個人，也能點一桌熱菜。碗碗俠 BOWL HERO 在台中漢口路一段，長榮桂冠旁。{E(SITE['opening_text'])}。</p>
       <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
     </div>
     <nav class="hero-links" aria-label="頁面導覽">
@@ -384,7 +384,7 @@ def build_home():
 def build_menu():
     title = f"菜單｜{SITE['name']} 個人熱炒・大菜小作"
     desc = (f"碗碗俠菜單：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道（家常熱炒、糖醋、川香、特色蒸菜、湯、冷盤）。"
-            "內用白飯吃到飽，台中西屯漢口路一段。")
+            "內用白飯吃到飽，台中漢口路一段。")
     groups = []
     intro = lambda t: f'<p class="group-intro">{E(t)}</p>' if t else ""
     ul = lambda s: "<ul>" + "".join(menu_item(ITEMS[i["code"]]) for i in s["items"]) + "</ul>"
@@ -413,7 +413,7 @@ def build_menu():
 <section class="menu-top">
   <div class="menu-top-text" data-rise>
     {kt("h1", "碗碗俠菜單", color="paper")}
-    <p class="lede">台中西屯的個人熱炒：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道自己拿，內用白飯吃到飽。</p>
+    <p class="lede">台中漢口的個人熱炒：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道自己拿，內用白飯吃到飽。</p>
     <p class="menu-jump"><a href="#fresh">現炒主菜</a><a href="#bowls">功夫小碗菜</a><a href="#steamed">特色蒸菜</a><a href="#soup">湯</a><a href="#rice">白飯與外帶</a></p>
   </div>
   <div class="menu-top-photo"><img src="/assets/img/hero-24.jpg" alt="沙茶豬肉空心菜蓋在白飯上，綠邊碗碗俠飯碗的碗緣寫著一人開桌也澎湃" width="1200" height="1500" fetchpriority="high"></div>
@@ -512,7 +512,7 @@ def main():
     social = "\n".join(f"- {k}: {v}" for k, v in SITE["social"].items())
     write("llms.txt", f"""# {SITE['name']} {SITE['name_en']}
 
-> 台中西屯的個人熱炒。現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。
+> 台中漢口的個人熱炒。現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。
 
 - 地址：{SITE['address_full']}（{SITE['landmark']}）
 - 開幕：{SITE['opening_text']}
