@@ -31,6 +31,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 ::selection { background: var(--gold); color: var(--deep); }
+.nb { display: inline-block; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kt img { display: inline-block; vertical-align: top; width: calc(var(--w) * 1em); max-width: 100%; height: auto; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--white); padding: 8px 14px; z-index: 10; }

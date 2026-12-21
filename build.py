@@ -391,7 +391,7 @@ def build_home():
       <div class="store">
         <h3>碗碗俠漢口店</h3>
         <p class="addr">{E(SITE['address_full'])}</p>
-        <p>{E(SITE['landmark'])}</p>
+        <p>{re.sub(r'([^，、]+[，、]?)', r'<span class="nb">\1</span>', E(SITE['landmark']))}</p>
         <p>{E(SITE['hours']['label'])} <span class="num">{E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}</span><br>{E(SITE['hours']['note'])}</p>
         <a class="btn" href="{E(SITE['maps_url'])}" rel="noopener">用 Google 地圖導航</a>
       </div>
