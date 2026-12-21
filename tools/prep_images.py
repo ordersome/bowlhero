@@ -47,6 +47,21 @@ SQUARE = [5, 15, 20]
 HERO = [24, 3, 11, 23]
 
 
+def make_emblem():
+    """吉祥物圓章：用定版素材包的透明底章圖，取上面的圓圈、四邊留邊，鋪鮮蔬綠底，正方形。
+
+    只重做這一張：python3 -c "import sys; sys.path.insert(0, 'tools'); import prep_images; prep_images.make_emblem()"
+    """
+    im = Image.open(find("碗碗俠章_透明底.png")).convert("RGBA")
+    side = im.width
+    im = im.crop((0, 5, side, side + 5))  # 圓圈在 y 90～2886，下面是標準字，不取
+    sq = Image.new("RGBA", im.size, (0, 104, 46, 255))
+    sq.alpha_composite(im)
+    sq = sq.convert("RGB")
+    for name, px in (("emblem.png", 720), ("apple-touch-icon.png", 180), ("favicon.png", 64)):
+        sq.resize((px, px), Image.LANCZOS).save(OUT / name, optimize=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     files = sorted(p for p in dish_dir().iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg"))
@@ -60,13 +75,9 @@ def main():
         im = Image.open(files[n - 1])
         save_jpg(crop_ratio(im, 4, 5), OUT / f"hero-{n:02d}.jpg", (1200, 1500), q=76)
 
-    # Logo：從「頭像_綠底_含字.png」切出吉祥物圓章和「碗碗俠」字
-    logo = Image.open(find("頭像_綠底_含字.png")).convert("RGB")
-    emblem = logo.crop((195, 120, 885, 760))
-    emblem.save(OUT / "emblem.png", optimize=True)
-    emblem.resize((180, 180), Image.LANCZOS).save(OUT / "apple-touch-icon.png", optimize=True)
-    emblem.resize((64, 64), Image.LANCZOS).save(OUT / "favicon.png", optimize=True)
+    make_emblem()
 
+    logo = Image.open(find("頭像_綠底_含字.png")).convert("RGB")
     # 招牌字：白字綠底 → 依亮度轉成透明底的綠字與白字兩版（不重畫字形）
     word = logo.crop((285, 765, 748, 915))
     bg = (31, 86, 50)

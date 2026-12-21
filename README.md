@@ -22,7 +22,7 @@ git add -A && git commit -m "..." && git push   # 推上去，一兩分鐘後網
 | 每週新菜介紹頁 `/news/…/` | `data/news/*.md` |
 | 樣式、互動 | `assets/style.css`、`assets/app.js` |
 | 菜品照、圓章、招牌字 | `tools/prep_images.py`（從 iCloud 的碗碗俠資料夾找原圖、裁切） |
-| 分享預覽圖 og.png | `tools/og.html`，用 Chrome headless 截圖（指令寫在下面） |
+| 分享預覽圖 og.png | `tools/og.html`，用 Chrome headless 截圖（指令寫在下面）；字是柑仔蜜，要在裝了字型的 Mac 上截。改地點或開幕日時，圖上的字要一起改 |
 | 大標題的字（柑仔蜜） | `build.py` 裡的 `kt("h2", "標題")`，見下面「柑仔蜜標題圖」 |
 
 ## 每週新菜（跟每週發文一起做）
