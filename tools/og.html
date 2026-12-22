@@ -1,13 +1,16 @@
 <!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><style>
-html,body{margin:0;width:1200px;height:630px;background:#1f5632;font-family:"PingFang TC","Noto Sans TC",sans-serif;color:#ffffff;overflow:hidden}
-.wrap{display:grid;grid-template-columns:520px 1fr;height:630px;align-items:center}
-.em{width:440px;margin-left:56px}
-.t{padding-right:64px}
-.wm{width:420px;display:block}
-h1{margin:36px 0 0;font-size:76px;line-height:1.05;font-weight:800;letter-spacing:-.01em}
-p{margin:22px 0 0;font-size:30px;font-weight:600;color:#f0bb48}
-.addr{margin-top:12px;font-size:26px;color:#ffffff;font-weight:500}
-.stripe{position:absolute;left:0;right:0;bottom:0;height:22px;display:flex}.stripe i{flex:0 0 22px;background:#f0bb48}.stripe i:nth-child(even){background:#1f5632}
+/* 字用這台 Mac 裝的柑仔蜜（只輸出成圖，字型檔不放進 repo）。柑仔蜜沒有「・」，中間的點用圓點畫。 */
+@font-face{font-family:kama;src:local("jf-kamabit-1.0"),local("jf-kamabit"),local("jf kamabit 1.0")}
+html,body{margin:0;width:1200px;height:630px;background:#00682e;font-family:kama;color:#ffffff;overflow:hidden}
+.wrap{display:grid;grid-template-columns:520px 1fr;height:608px;align-items:center}
+.em{width:470px;margin-left:44px;display:block}
+.t{padding-left:16px}
+.wm{width:430px;display:block}
+h1{margin:34px 0 0;font-size:88px;line-height:1.05;font-weight:400}
+p{margin:24px 0 0;font-size:38px;line-height:1.1;color:#f1c25c}
+.addr{margin-top:16px;font-size:30px;color:#ffffff;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.addr i{width:8px;height:8px;border-radius:50%;background:#f1c25c}
+.stripe{position:absolute;left:0;right:0;bottom:0;height:22px;display:flex}.stripe i{flex:0 0 22px;background:#f1c25c}.stripe i:nth-child(even){background:#00682e}
 </style></head><body><div class="wrap"><img class="em" src="../assets/img/emblem.png"><div class="t">
-<img class="wm" src="../assets/img/wordmark-white.png"><h1>台中個人熱炒</h1><p>2027.1.10 試營運開幕</p><p class="addr">台中漢口路一段 2-6 號・長榮桂冠旁</p></div></div>
-<div class="stripe">I</div><script>var s=document.querySelector('.stripe');s.innerHTML=Array(60).fill('<i></i>').join('')</script></body></html>
+<img class="wm" src="../assets/img/mark-white.png"><h1>台中個人熱炒</h1><p>2027.1.10 試營運開幕</p><p class="addr">台中漢口路一段 2–6 號<i></i>長榮桂冠旁</p></div></div>
+<div class="stripe"></div><script>document.querySelector('.stripe').innerHTML=Array(60).fill('<i></i>').join('')</script></body></html>

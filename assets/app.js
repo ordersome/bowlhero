@@ -1,90 +1,65 @@
-// 碗碗俠官網的互動：進場、首屏照片輪播、吃法分頁、勾菜排一桌、怎麼點橫向捲動。
+// 碗碗俠官網的互動：進場動態、大圖輪播、菜單分類切換。
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // 進場：每個區塊進到畫面時，裡面的東西依序浮上來
+  // 進場：區塊快進到畫面時浮上來
   var rises = document.querySelectorAll('[data-rise]');
   if ('IntersectionObserver' in window && !reduce) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        // 已經在畫面上方的也一起出現，跳錨點、拉捲軸時不會留空白
+        if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add('in'); io.unobserve(e.target); }
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }, { rootMargin: '0px 0px 12% 0px', threshold: 0 });
     rises.forEach(function (el) { io.observe(el); });
   } else {
     rises.forEach(function (el) { el.classList.add('in'); });
   }
 
-  // 首屏照片：慢慢換下一碗，分頁看不到時暫停
-  var fade = document.querySelector('[data-fade]');
-  if (fade && !reduce) {
-    var imgs = fade.querySelectorAll('img');
-    var i = 0, timer = null;
-    var step = function () {
-      imgs[i].classList.remove('on');
-      i = (i + 1) % imgs.length;
-      imgs[i].classList.add('on');
-    };
-    var start = function () { if (!timer) timer = setInterval(step, 5600); };
+  // 大圖輪播：手指可以滑，點點可以按；每 5 秒自動換，碰過就不再自動換
+  var track = document.querySelector('.track');
+  if (track) {
+    var dots = Array.prototype.slice.call(document.querySelectorAll('.dots button'));
+    var now = 0, timer = null, touched = false, auto = false;
+    var go = function (n) { track.scrollTo({ left: n * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); };
     var stop = function () { clearInterval(timer); timer = null; };
-    imgs.forEach(function (im) { im.loading = 'eager'; });
-    start();
+    var start = function () { if (!timer && !touched && !reduce) timer = setInterval(function () { auto = true; go((now + 1) % dots.length); }, 5000); };
+    var hold = function () { touched = true; stop(); };
+    track.addEventListener('scroll', function () {
+      var n = Math.round(track.scrollLeft / track.clientWidth);
+      if (n === now || !dots[n]) return;
+      dots[now].removeAttribute('aria-current'); dots[n].setAttribute('aria-current', 'true'); now = n;
+      if (!auto) hold(); // 不是自動換的，就是客人自己滑的
+      auto = false;
+    }, { passive: true });
+    dots.forEach(function (d, n) { d.addEventListener('click', function () { hold(); go(n); }); });
+    var hero = track.parentNode;
+    hero.addEventListener('mouseenter', stop); hero.addEventListener('mouseleave', start);
+    hero.addEventListener('focusin', stop); hero.addEventListener('focusout', start);
+    window.addEventListener('resize', function () { track.scrollTo({ left: now * track.clientWidth, behavior: 'auto' }); });
     document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+    start();
   }
 
-  // 吃法分頁：現炒／小碗菜／外帶
+  // 菜單：按鈕切換分類，一次只看一類
   var tablist = document.querySelector('[role="tablist"]');
   if (tablist) {
     var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
-    var plates = document.querySelectorAll('.plate img');
     var select = function (tab, focus) {
       tabs.forEach(function (t) {
         var on = t === tab;
         t.setAttribute('aria-selected', on ? 'true' : 'false');
         t.tabIndex = on ? 0 : -1;
-        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+        document.getElementById(t.getAttribute('aria-controls')).classList.toggle('on', on);
       });
-      var key = tab.id.replace('tab-', '');
-      plates.forEach(function (p) { p.classList.toggle('on', p.dataset.pane === key); });
       if (focus) tab.focus();
     };
     tabs.forEach(function (t, n) {
       t.addEventListener('click', function () { select(t); });
       t.addEventListener('keydown', function (ev) {
-        if (ev.key === 'ArrowRight') { ev.preventDefault(); select(tabs[(n + 1) % tabs.length], true); }
-        if (ev.key === 'ArrowLeft') { ev.preventDefault(); select(tabs[(n - 1 + tabs.length) % tabs.length], true); }
+        var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+        if (d) { ev.preventDefault(); select(tabs[(n + d + tabs.length) % tabs.length], true); }
       });
     });
   }
-
-  // 勾菜排一桌：勾幾道，下面算出這一桌有幾碗
-  document.querySelectorAll('.sheet').forEach(function (sheet) {
-    var picks = sheet.querySelectorAll('.pick');
-    var box = sheet.querySelector('.tally');
-    if (!picks.length || !box) return;
-    box.hidden = false;
-    var count = box.querySelector('.tally-count');
-    var list = box.querySelector('.tally-list');
-    var update = function () {
-      var fresh = [], bowl = [];
-      picks.forEach(function (p) { if (p.checked) (p.dataset.kind === '現炒' ? fresh : bowl).push(p.dataset.name); });
-      if (!fresh.length && !bowl.length) {
-        count.textContent = '還沒勾';
-        list.textContent = '勾上面的菜，這裡會排出你的一桌。';
-        return;
-      }
-      var parts = [];
-      if (fresh.length) parts.push('現炒主菜 ' + fresh.length + ' 道');
-      if (bowl.length) parts.push('功夫小碗菜 ' + bowl.length + ' 碗');
-      count.textContent = parts.join('、') + '，白飯吃到飽';
-      list.textContent = fresh.concat(bowl).join('・');
-    };
-    picks.forEach(function (p) { p.addEventListener('change', update); });
-    box.querySelector('.tally-clear').addEventListener('click', function () {
-      picks.forEach(function (p) { p.checked = false; });
-      update();
-    });
-    update();
-  });
-
 })();

@@ -39,17 +39,29 @@ N_BOWL = sum(len(s["items"]) for s in MENU["sections"] if s["kind"] == "bowl")
 # 柑仔蜜（jf-kamabit）是付費字型，授權不能公開分享，所以字型檔不上網站：
 # 建置時在這台 Mac 用字型排成 PNG，頁面放圖，旁邊留隱藏文字給 Google 和讀屏軟體。
 # 換到沒有字型的電腦建置：已經出過的圖照用，新的字就退回一般文字。
+# 文字裡用 {…} 包起來的字換成強調色（例如「白飯{吃到飽}」的吃到飽是紅字），跟 IG 圖卡一樣。
 
 FONT = Path.home() / "Library/Fonts/jf-kamabit-1.0.otf"
 TYPE_DIR = ROOT / "assets" / "img" / "type"
-TYPE_INK = {"ink": (31, 86, 50, 255), "paper": (255, 255, 255, 255)}  # 綠字放白底、白字放綠底
+TYPE_INK = {  # 定版素材包的品牌色
+    "g": (0, 104, 46, 255),        # 鮮蔬綠
+    "white": (255, 255, 255, 255),
+    "gold": (241, 194, 92, 255),   # 鍋氣金黃
+    "red": (217, 70, 43, 255),     # 紅橘
+    "deep": (2, 68, 32, 255),      # 吉祥物深綠
+}
 TYPE_PX = 160
 TYPE_USED = set()
+SEG = re.compile(r"\{(.+?)\}")
 
 
-def kama_png(text, color="ink"):
+def plain(text):
+    return SEG.sub(r"\1", text)
+
+
+def kama_png(text, color="g", accent="red"):
     import hashlib
-    name = hashlib.md5(f"v1|{color}|{text}".encode()).hexdigest()[:12] + ".png"
+    name = hashlib.md5(f"v2|{color}|{accent}|{text}".encode()).hexdigest()[:12] + ".png"
     src = TYPE_DIR / name
     if not src.exists():
         if not FONT.exists():
@@ -57,15 +69,21 @@ def kama_png(text, color="ink"):
         from fontTools.ttLib import TTFont
         from PIL import Image, ImageDraw, ImageFont
         cmap = TTFont(str(FONT)).getBestCmap()
-        if any(ord(c) not in cmap for c in text if not c.isspace()):
+        if any(ord(c) not in cmap for c in plain(text) if not c.isspace()):
             return None
         f = ImageFont.truetype(str(FONT), TYPE_PX)
         ref = f.getbbox("國")
         pad = round(TYPE_PX * .06)
         top, bottom = ref[1] - pad, ref[3] + pad
-        l, _, r, _ = f.getbbox(text)
+        l, _, r, _ = f.getbbox(plain(text))
         im = Image.new("RGBA", (r - l + 2 * pad, bottom - top), (0, 0, 0, 0))
-        ImageDraw.Draw(im).text((pad - l, -top), text, font=f, fill=TYPE_INK[color])
+        d = ImageDraw.Draw(im)
+        x = pad - l
+        parts = SEG.split(text)  # 偶數位是一般字、奇數位是強調字
+        for i, part in enumerate(parts):
+            if part:
+                d.text((x, -top), part, font=f, fill=TYPE_INK[accent if i % 2 else color])
+                x += f.getlength(part)
         TYPE_DIR.mkdir(parents=True, exist_ok=True)
         im.save(src, optimize=True)
     from PIL import Image
@@ -77,18 +95,28 @@ def kama_png(text, color="ink"):
     return name, w, h
 
 
-def kt(tag, text, cls="", color="ink"):
-    """標題用柑仔蜜圖；text 用換行分行。"""
+def kimgs(text, color="g", accent="red"):
+    """回傳 (給 Google 的文字, 柑仔蜜圖 HTML)；缺字或沒有字型時圖 HTML 是 None。"""
     lines = text.split("\n")
     imgs = []
     for ln in lines:
-        r = kama_png(ln, color)
+        r = kama_png(ln, color, accent)
         if r is None:
-            return f'<{tag}{f' class="{cls}"' if cls else ""}>{"<br>".join(E(x) for x in lines)}</{tag}>'
+            return " ".join(plain(x) for x in lines), None
         name, w, h = r
         imgs.append(f'<img src="/assets/img/type/{name}" width="{w // 2}" height="{h // 2}" '
                     f'style="--w:{w / TYPE_PX:.3f}" alt="" aria-hidden="true">')
-    return f'<{tag} class="kt{" " + cls if cls else ""}"><span class="vh">{E(" ".join(lines))}</span>{"<br>".join(imgs)}</{tag}>'
+    return " ".join(plain(x) for x in lines), "<br>".join(imgs)
+
+
+def kt(tag, text, cls="", color="g", accent="red"):
+    """標題用柑仔蜜圖；text 用換行分行。"""
+    words, imgs = kimgs(text, color, accent)
+    if imgs is None:
+        lines = [E(plain(x)) for x in text.split("\n")]
+        c = f' class="{cls}"' if cls else ""
+        return f'<{tag}{c}>{"<br>".join(lines)}</{tag}>'
+    return f'<{tag} class="kt{" " + cls if cls else ""}"><span class="vh">{E(words)}</span>{imgs}</{tag}>'
 
 
 def clean_type_dir():
@@ -101,7 +129,7 @@ def clean_type_dir():
 
 # ---------- 共用片段 ----------
 
-def restaurant_ld(with_menu=False):
+def restaurant_ld():
     ld = {
         "@context": "https://schema.org",
         "@type": "Restaurant",
@@ -110,12 +138,18 @@ def restaurant_ld(with_menu=False):
         "alternateName": f"{SITE['name']} {SITE['name_en']}",
         "description": "台中漢口的個人熱炒：現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份，自己拿。",
         "url": f"{URL}/",
-        "image": [f"{URL}/assets/img/og.png", f"{URL}/assets/img/hero-24.jpg"],
+        "image": [f"{URL}/assets/img/og.png", f"{URL}/assets/img/scene/scene-window.jpg"],
         "logo": f"{URL}/assets/img/emblem.png",
         "address": dict({"@type": "PostalAddress"}, **SITE["address_schema"]),
         "servesCuisine": ["台灣菜", "熱炒", "中式料理"],
         "hasMap": SITE["maps_url"],
-        "hasMenu": f"{URL}/menu/",
+        "hasMenu": {
+            "@type": "Menu",
+            "name": f"{SITE['name']}菜單",
+            "url": f"{URL}/#menu",
+            "inLanguage": "zh-Hant-TW",
+            "hasMenuSection": [course_ld(k) for k in ("fresh", "bowl")],
+        },
         "openingHoursSpecification": [{
             "@type": "OpeningHoursSpecification",
             "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
@@ -128,14 +162,6 @@ def restaurant_ld(with_menu=False):
     }
     if SITE.get("telephone"):
         ld["telephone"] = SITE["telephone"]
-    if with_menu:
-        ld["hasMenu"] = {
-            "@type": "Menu",
-            "name": f"{SITE['name']}菜單",
-            "url": f"{URL}/menu/",
-            "inLanguage": "zh-Hant-TW",
-            "hasMenuSection": [course_ld(k) for k in ("fresh", "bowl")],
-        }
     return ld
 
 
@@ -145,7 +171,11 @@ def course_sections(kind):
 
 def course_ld(kind):
     c = MENU["courses"][kind]
-    item = lambda it: {"@type": "MenuItem", "name": it["name"], "description": it["desc"]}
+    def item(it):
+        d = {"@type": "MenuItem", "name": it["name"], "description": it["desc"]}
+        if dish_src(it["code"]):
+            d["image"] = f"{URL}/assets/img/{dish_src(it['code'])}"
+        return d
     secs = course_sections(kind)
     ld = {"@type": "MenuSection", "name": c["name"], "description": c["intro"]}
     if kind == "fresh":
@@ -179,7 +209,7 @@ def head(title, desc, path, ld_list, og_image="assets/img/og.png"):
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1f5632">
+<meta name="theme-color" content="#00682E">
 <link rel="icon" type="image/png" href="/assets/img/favicon.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/style.css?v={VER}">
@@ -189,253 +219,221 @@ def head(title, desc, path, ld_list, og_image="assets/img/og.png"):
 """
 
 
-def hours_rows():
-    h = SITE["hours"]
-    rows = f'<div class="row"><span>{E(h["label"])}</span><span class="num">{E(h["opens"])}–{E(h["closes"])}</span></div>'
-    if h.get("note"):
-        rows += f'<div class="row"><span>公休日</span><span>開幕前公布</span></div>'
-    return rows
-
-
 def scallop(cls):
     return f'<div class="scallop {cls}" aria-hidden="true"></div>'
 
 
+def topbar():
+    return f"""<header class="bar"><div class="bar-in">
+  <a class="bar-mark" href="/"><img src="/assets/img/mark-color.png" width="150" height="53" alt="碗碗俠 BOWL HERO 首頁"></a>
+  <nav aria-label="網站導覽"><a href="/#menu">菜單</a><a href="/#about">關於</a><a href="/#visit">門市</a><a href="/#news">消息</a></nav>
+  <a class="btn small" href="{E(SITE['line_url'])}" rel="noopener" aria-label="加碗碗俠 LINE 好友">LINE</a>
+</div></header>"""
+
+
 def footer():
-    links = [f'<li><a href="{E(SITE["line_url"])}" rel="noopener">LINE 官方帳號 {E(SITE["line_id"])}</a></li>']
+    links = [f'<li><a href="{E(SITE["line_url"])}" rel="noopener">LINE {E(SITE["line_id"])}</a></li>']
     for name, url in SITE["social"].items():
-        handle = "@bowlhero_tw" if name != "Facebook" else "碗碗俠粉專"
-        links.append(f'<li><a href="{E(url)}" rel="noopener">{name} {handle}</a></li>')
-    links.append(f'<li><a href="{E(SITE["maps_url"])}" rel="noopener">{E(SITE["address_full"])}</a></li>')
-    return f"""<footer class="foot">
-  <div class="foot-panel" data-rise>
-    {scallop('up')}
-    <div class="foot-grid">
-      <div class="foot-msg">
-        {kt("h2", "大俠留步，吃完再走")}
-        <p>碗碗俠是{E(SITE['company'])}的品牌，跟<a href="{E(SITE['company_url'])}">{E(SITE['sister_brand'])}</a>是姊妹品牌。</p>
-        <p>開幕消息和每週新菜，加 LINE 好友第一個知道。</p>
-      </div>
-      <div class="foot-addr">
-        <img class="stamp" src="/assets/img/emblem.png" width="88" height="82" alt="碗碗俠吉祥物：戴斗笠的碗" loading="lazy">
-        <ul>{''.join(links)}</ul>
-      </div>
-    </div>
-    <p class="imprint">© {E(SITE['company'])}</p>
-  </div>
-</footer>
+        links.append(f'<li><a href="{E(url)}" rel="noopener">{name}</a></li>')
+    return f"""<footer class="foot"><div class="wrap foot-in">
+  <img src="/assets/img/mark-white.png" width="600" height="169" alt="碗碗俠" loading="lazy">
+  <ul class="foot-links">{''.join(links)}</ul>
+  <p>{E(SITE['address_full'])}</p>
+  <p class="foot-co">© {E(SITE['company'])}，姊妹品牌<a href="{E(SITE['company_url'])}">{E(SITE['sister_brand'])}</a></p>
+</div></footer>
 <script src="/assets/app.js?v={VER}" defer></script>
 </body>
 </html>
 """
 
 
-def menu_item(it, checkable=True):
-    box = ""
-    if checkable:
-        kind = "現炒" if it["kind"] == "fresh" else "小碗"
-        box = f'<input type="checkbox" class="pick" data-name="{E(it["name"])}" data-kind="{kind}"><span class="box" aria-hidden="true"></span>'
-    return f"""<li><label class="item">{box}<span class="item-name">{E(it['name'])}</span><span class="item-desc">{E(it['desc'])}</span></label></li>"""
+def dish_src(code):
+    """有棚拍照的菜回傳圖片路徑（tools/prep_dishes.py 裁好的），沒有回傳 None。"""
+    f = f"menu/{code}.jpg"
+    return f if (ROOT / "assets" / "img" / f).exists() else None
 
 
-def tally():
-    return """<div class="tally" hidden aria-live="polite">
-  <p class="tally-head">我的一人桌：<span class="tally-count">還沒勾</span></p>
-  <p class="tally-list"></p>
-  <button type="button" class="tally-clear">清空</button>
-</div>"""
+def dish_card(it):
+    where = "碗碗俠綠邊飯碗裡的" if it["kind"] == "fresh" else "碗碗俠小碗裡的"
+    return (f'<li class="dish"><span class="dish-photo">{img(dish_src(it["code"]), where + it["name"], 640, 800)}</span>'
+            f'<span class="dish-name">{E(it["name"])}</span><span class="dish-desc">{E(it["desc"])}</span></li>')
 
 
-# ---------- 首頁 ----------
+def dish_grid(items):
+    """同一類的菜：有照片的排成照片卡，沒照片的接在下面只放文字（阿寧 12/21：沒照片的在下方排版文字即可）。"""
+    pics = [i for i in items if dish_src(i["code"])]
+    rest = [i for i in items if not dish_src(i["code"])]
+    out = ""
+    if pics:
+        out += '<ul class="dish-grid">' + "".join(dish_card(i) for i in pics) + "</ul>"
+    if rest:
+        out += '<ul class="dish-list">' + "".join(
+            f'<li><span class="dish-name">{E(i["name"])}</span><span class="dish-desc">{E(i["desc"])}</span></li>' for i in rest) + "</ul>"
+    return out
 
-def weekly_section():
-    if not WEEKLY.get("dishes"):
-        return ""
-    lis = "".join(
-        f'<li><span class="item-name">{E(d["name"])}</span><span class="item-desc">{E(d.get("desc", ""))}</span></li>'
-        for d in WEEKLY["dishes"]
-    )
-    more = f'<p><a class="link" href="/news/{E(WEEKLY["news"])}/">看本週新菜介紹</a></p>' if WEEKLY.get("news") else ""
-    return f"""<section class="weekly" id="weekly">
-  <div class="weekly-inner" data-rise>
-    {kt("h2", "本週菜色")}
-    <p class="note">{E(WEEKLY.get('week', ''))} 這週新上的菜。</p>
-    <ul class="weekly-list">{lis}</ul>
-    {more}
-  </div>
+
+def img(src, alt, w=1200, h=1500, cls="", lazy=True):
+    c = f' class="{cls}"' if cls else ""
+    load = ' loading="lazy"' if lazy else ' fetchpriority="high"'
+    a = f'alt="{E(alt)}"' if alt else 'alt="" aria-hidden="true"'
+    return f'<img src="/assets/img/{src}" {a} width="{w}" height="{h}"{c}{load}>'
+
+
+# ---------- 首頁（一頁式） ----------
+# 架構參考大米先生官網（csc100.com），把他各分頁的內容合成一頁六段：
+# 大圖輪播 → 關於＋數字 → 菜單（按鈕切換分類）→ 怎麼點 → 門市與地址 → 最新消息。
+# 阿寧 12/21：原本九段太長。每段最多一句話，長文案留給社群貼文。
+
+SLIDES = [
+    ("scene/scene-window.jpg", "窗邊桌上的黃色托盤，一盤炒飯配兩個碗碗俠小碗", "一人開桌\n熱炒自由", "2027.1.10 試營運開幕", "50% 88%"),
+    ("scene/scene-fresh.jpg", "綠邊碗碗俠飯碗裡的蔥爆牛肉高麗菜，碗緣寫著碗碗好飯解千愁", "新鮮現炒\n碗碗管飽", "現炒主菜六道，點了才下鍋", "50% 82%"),
+    ("scene/scene-six.jpg", "深綠托盤上排著六個碗碗俠小碗，每碗一道不同的菜", "大菜小作\n小碗自選", "功夫菜做成一人份，自己拿", "50% 50%"),
+]
+
+
+def hero():
+    slides = dots = ""
+    for n, (src, alt, big, sub, pos) in enumerate(SLIDES):
+        photo = img(src, alt, 1200, 1500, lazy=n > 0).replace("<img ", f'<img style="object-position:{pos}" ', 1)
+        if n == 0:
+            words, imgs = kimgs(big, "white")
+            title = (f'<h1><span class="brand-line">碗碗俠｜台中個人熱炒</span><span class="kt big"><span class="vh">{E(words)}</span>{imgs or E(words)}</span></h1>')
+        else:
+            title = kt("h2", big, "big", "white")
+        slides += (f'<div class="slide" role="group" aria-label="第 {n + 1} 張，共 {len(SLIDES)} 張">{photo}'
+                   f'<div class="slide-text">{title}{kt("p", sub, "slide-sub", "gold")}</div></div>')
+        dots += f'<button type="button" aria-label="看第 {n + 1} 張"{" aria-current=true" if n == 0 else ""}></button>'
+    return f"""<section class="hero" aria-label="碗碗俠">
+  <div class="track" tabindex="-1">{slides}</div>
+  <div class="dots">{dots}</div>
 </section>"""
+
+
+def menu_tabs():
+    by = lambda *ids: [ITEMS[i["code"]] for s in MENU["sections"] if s["id"] in ids for i in s["items"]]
+    groups = [
+        ("star", "招牌", [ITEMS[c] for c in MENU["home_picks"]]),
+        ("fresh", "現炒主菜", by("fresh")),
+        ("bowls", "小碗菜", by("stirfry", "sweetsour", "sichuan", "cold")),
+        ("steamed", "蒸菜・湯", by("steamed", "soup")),
+    ]
+    listed = [i["code"] for k, _, items in groups[1:] for i in items]
+    assert sorted(listed) == sorted(ITEMS), "有菜沒排進菜單分類，或重複了"
+    tabs = "".join(
+        f'<button type="button" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if n == 0 else "false"}"{"" if n == 0 else " tabindex=-1"}>{E(name)}</button>'
+        for n, (k, name, _) in enumerate(groups))
+    panels = "".join(
+        f'<div class="panel{" on" if n == 0 else ""}" role="tabpanel" id="panel-{k}" aria-labelledby="tab-{k}"><h3 class="panel-name">{E(name)}</h3>{dish_grid(items)}</div>'
+        for n, (k, name, items) in enumerate(groups))
+    return f'<div class="tabs" role="tablist" aria-label="菜單分類">{tabs}</div>{panels}'
+
+
+def news_cards():
+    cards = []
+    if WEEKLY.get("dishes"):
+        names = "、".join(d["name"] for d in WEEKLY["dishes"])
+        more = f'<a class="link" href="/news/{E(WEEKLY["news"])}/">看本週新菜</a>' if WEEKLY.get("news") else ""
+        cards.append(("scene/scene-six.jpg", "碗碗俠小碗", f'{WEEKLY.get("week", "")} 本週新菜', names, more))
+    else:
+        cards.append(("scene/scene-lunch.jpg", "一個人吃一碗現炒蓋飯，配兩碗碗碗俠小碗", "1/10（日）試營運開幕", "開幕後，每週新菜也會放在這裡。", ""))
+    return "".join(
+        f'<article class="news-card">{img(src, alt, 1200, 1500)}<div><h3>{E(h)}</h3><p>{E(p)}</p>{more}</div></article>'
+        for src, alt, h, p, more in cards)
 
 
 def build_home():
     title = f"{SITE['name']} {SITE['name_en']}｜台中個人熱炒・漢口路一段"
     desc = (f"碗碗俠是台中漢口的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
             f"功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。{SITE['opening_text']}。")
-    picks = [ITEMS[c] for c in MENU["home_picks"]]
-    fresh = "".join(menu_item(i) for i in picks if i["kind"] == "fresh")
-    bowls = "".join(menu_item(i) for i in picks if i["kind"] == "bowl")
-    hero_imgs = [("hero-24.jpg", "沙茶豬肉空心菜蓋在白飯上，綠邊碗碗俠飯碗的碗緣寫著一人開桌也澎湃"),
-                 ("hero-03.jpg", "碗碗俠小碗裡的糖醋里肌和三色椒"),
-                 ("hero-11.jpg", "碗碗俠小碗裡的麻婆豆腐"),
-                 ("hero-23.jpg", "碗碗俠小碗裡的油潑花枝扯麵")]
-    hero_html = "".join(
-        f'<img src="/assets/img/{f}" alt="{E(a)}" width="1200" height="1500"{" fetchpriority=\"high\"" if i == 0 else " loading=\"lazy\""} class="{"on" if i == 0 else ""}">'
-        for i, (f, a) in enumerate(hero_imgs))
-
-    courses = [
-        ("dish-20-sq.jpg", "蔥爆牛肉高麗菜蓋在白飯上，裝在綠邊碗碗俠飯碗", MENU["courses"]["fresh"],
-         "為你一個人現炒上菜", "六道，蔥爆、沙茶、炒飯、蓋飯，點了才下鍋，一人一份。", "點現炒套餐，白飯吃到飽。"),
-        ("dish-05-sq.jpg", "碗碗俠小碗裡的番茄炒蛋", MENU["courses"]["bowl"],
-         "大菜小作，小碗自選", "辦桌、餐廳才點得到的功夫菜，做成一人份小碗，排好讓你自己拿。內用每週輪換 30 道。", "白飯加購 15 元，一樣吃到飽。"),
-    ]
-    course_html = "".join(
-        f'<article class="course" data-rise><img src="/assets/img/{img}" alt="{E(alt)}" width="960" height="960" loading="lazy">'
-        + kt("h3", c["name"]) + f'<p class="course-lead">{E(lead)}</p><p>{E(d)}</p><p class="course-rice">{E(r)}</p></article>'
-        for img, alt, c, lead, d, r in courses)
-
-    steps = [
-        ("進門拿托盤", "進門先拿一個托盤，等一下整桌菜都放在上面。", "step-tray.jpg", "店裡的綠色指引燈箱，寫著拿取托盤 TAKE A TRAY", ""),
-        ("功夫小碗菜，自己拿", "小碗菜一碗一碗排好，看到想吃的就往托盤上放。", "dish-16.jpg", "碗碗俠小碗裡的千層白菜", ""),
-        ("想吃現炒，拿菜牌", "現炒主菜挑一道，把它的菜牌放上托盤，一起結帳。", "dish-22.jpg", "沙茶牛肉空心菜蓋在白飯上，裝在綠邊碗碗俠飯碗", ""),
-        ("自助結帳", "托盤端過去，自己結帳。餓了不用忍，熱菜馬上來。", "step-pay.jpg", "店裡的綠色指引燈箱，寫著自助結帳 PAY HERE", ""),
-        ("白飯、辣醬自己盛", "白飯和 30 號辣醬在自助區，自己盛、自己加。", "dish-25.jpg", "沙茶豬肉空心菜蓋在白飯上，裝在綠邊碗碗俠飯碗", ""),
-        ("找位子坐下", "二樓也有座位，慢慢吃。", "seat-2f.jpg", "碗碗俠二樓客席的 3D 示意圖：長桌、綠色椅墊，盡頭牆上是書法山水和碗碗俠", "二樓客席 3D 示意圖"),
-    ]
-    step_html = "".join(
-        f'<li class="step" data-rise>{kt("h3", h)}<p>{E(p)}</p>'
-        f'<img src="/assets/img/{img}" alt="{E(alt)}" width="800" height="1000" loading="lazy">'
-        + (f'<span class="cap">{E(cap)}</span>' if cap else "") + '</li>'
-        for h, p, img, alt, cap in steps)
+    nums = [(str(N_FRESH), "道現炒主菜"), (str(N_BOWL), "道功夫小碗菜"), ("1", "個人就能開桌")]
+    num_html = "".join(f'<li>{kt("span", n, "n", "red")}<span>{E(t)}</span></li>' for n, t in nums)
+    steps = [("拿托盤", "m-tray.png"), ("選菜", "m-pick.png"), ("結帳", "m-pay.png")]
+    step_html = "".join(f'<li>{img("mascot/" + m, "", 640, 600)}{kt("h3", h)}</li>' for h, m in steps)
+    note = MENU["note"].removeprefix("首波菜色。")
 
     body = f"""<body class="home">
 <a class="skip" href="#main">跳到主要內容</a>
+{topbar()}
 <main id="main">
-<section class="hero">
-  <div class="hero-card" data-rise>
-    <div class="stripe" aria-hidden="true">{'<i></i>' * 24}</div>
-    <div class="hero-body">
-      <img class="wordmark" src="/assets/img/wordmark-green.png" width="463" height="150" alt="碗碗俠 BOWL HERO">
-      {kt("h1", "台中個人熱炒\n一人開桌，熱炒自由")}
-      <p class="lede">讓一個人，也能點一桌熱菜。碗碗俠 BOWL HERO 在台中漢口路一段，長榮桂冠旁。{E(SITE['opening_text'])}。</p>
-      <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
+{hero()}
+
+<section class="sec about" id="about">
+  <div class="wrap about-in" data-rise>
+    <div class="about-text">
+      {kt("h2", "關於碗碗俠")}
+      <p>讓一個人，也能點一桌熱菜。</p>
     </div>
-    <nav class="hero-links" aria-label="頁面導覽">
-      <a href="/menu/">菜單</a><a href="#how">怎麼點</a><a href="#visit">地址與營業時間</a>
-    </nav>
-  </div>
-  <div class="hero-photo" data-fade>{hero_html}</div>
-</section>
-
-{weekly_section()}
-
-<section class="two" id="ways">
-  <div class="two-head" data-rise>
-    {kt("h2", "兩種菜，一個托盤")}
-    <p>點兩道吃不完，點一道又不甘心。</p>
-  </div>
-  <div class="two-cols">{course_html}</div>
-  <div class="cells">
-    <a class="cell ink" href="/menu/">看完整菜單</a>
-    <a class="cell soft" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
+    <ul class="nums">{num_html}</ul>
   </div>
 </section>
 
-<section class="how" id="how">
-  <div class="how-head" data-rise>
-    {kt("h2", "走進碗碗俠")}
-    <p class="how-lede">進門就看得到綠色指引燈箱，跟著走就點好了。</p>
-  </div>
-  <ol class="steps">{step_html}</ol>
-</section>
-
-<section class="sheet-wrap" id="menu">
-  <div class="sheet" data-rise>
-    {scallop('up')}
-    {kt("h2", "首波菜單")}
-    <p class="note">勾幾道，排一桌給自己。價格開幕前公布。</p>
-    <div class="group"><h3>現炒主菜｜一人份</h3><ul>{fresh}</ul></div>
-    <div class="group"><h3>功夫小碗菜｜大菜小作</h3><ul>{bowls}</ul></div>
-    {tally()}
-    <p class="rice">{E(MENU['rice'])}</p>
-    <p class="takeout">{E(MENU['takeout'])}</p>
-    <p class="sheet-hours">{E(SITE['hours']['label'])} {E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}<br>{E(SITE['opening_text'])}</p>
-    <a class="btn" href="/menu/">看完整菜單（{N_FRESH + N_BOWL} 道）</a>
-    {scallop('down')}
+<section class="sec menu" id="menu">
+  <div class="wrap">
+    {kt("h2", "特色菜品")}
+    {menu_tabs()}
+    <p class="note">{E(note)}<br>{E(MENU['takeout'])}</p>
   </div>
 </section>
 
-<section class="visit" id="visit">
-  <iframe class="map" title="碗碗俠在 Google 地圖上的位置" src="{E(SITE['maps_embed'])}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-  <div class="visit-card" data-rise>
-    {kt("h2", "來店裡吃")}
-    <p class="addr">{E(SITE['address_line1'])}<br>{E(SITE['address_line2'])}</p>
-    <p class="landmark">{E(SITE['landmark'])}。</p>
-    <div class="hours">{hours_rows()}</div>
-    <a class="btn block" href="{E(SITE['maps_url'])}" rel="noopener">用 Google 地圖導航</a>
+<section class="sec how" id="how">
+  <div class="wrap" data-rise>
+    {kt("h2", "怎麼點", color="gold")}
+    <ol class="steps">{step_html}</ol>
+    <p>小碗菜直接拿；想吃現炒，拿那道的菜牌放上托盤。<br>{E(MENU['rice'])}</p>
+  </div>
+</section>
+
+<section class="sec visit" id="visit">
+  <div class="wrap">
+    {kt("h2", "我們的餐廳")}
+    <div class="visit-grid">
+      <figure>{img("seat-2f.jpg", "碗碗俠二樓客席的 3D 示意圖：長桌、綠色椅墊，盡頭牆上是書法山水和碗碗俠", 800, 1000)}<figcaption>二樓客席 3D 示意圖</figcaption></figure>
+      <div class="store">
+        <h3>碗碗俠漢口店</h3>
+        <p class="addr">{E(SITE['address_full'])}</p>
+        <p>{re.sub(r'([^，、]+[，、]?)', r'<span class="nb">\1</span>', E(SITE['landmark']))}</p>
+        <p>{E(SITE['hours']['label'])} <span class="num">{E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}</span><br>{E(SITE['hours']['note'])}</p>
+        <a class="btn" href="{E(SITE['maps_url'])}" rel="noopener">用 Google 地圖導航</a>
+      </div>
+      <iframe class="map" title="碗碗俠在 Google 地圖上的位置" src="{E(SITE['maps_embed'])}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </div>
+</section>
+
+<section class="sec news" id="news">
+  <div class="wrap">
+    {kt("h2", "最新消息")}
+    <div class="news-grid" data-rise>
+      {news_cards()}
+      <div class="line-card">
+        {img("mascot/m-stop.png", "", 640, 513)}
+        <div>{kt("h3", "大俠留步")}<p>開幕消息和每週新菜，加 LINE 第一個知道。</p>
+        <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a></div>
+      </div>
+    </div>
   </div>
 </section>
 </main>
 """
-    page = head(title, desc, "/", [restaurant_ld()]) + body + footer()
-    write("index.html", page)
+    write("index.html", head(title, desc, "/", [restaurant_ld()]) + body + footer())
 
 
-# ---------- 菜單頁 ----------
+# ---------- 舊的菜單網址：菜單併進首頁了，貼過的 /menu/ 連結直接跳到首頁的菜單 ----------
 
-def build_menu():
-    title = f"菜單｜{SITE['name']} 個人熱炒・大菜小作"
-    desc = (f"碗碗俠菜單：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道（家常熱炒、糖醋、川香、特色蒸菜、湯、冷盤）。"
-            "內用白飯吃到飽，台中漢口路一段。")
-    groups = []
-    intro = lambda t: f'<p class="group-intro">{E(t)}</p>' if t else ""
-    ul = lambda s: "<ul>" + "".join(menu_item(ITEMS[i["code"]]) for i in s["items"]) + "</ul>"
-    fc, bc = MENU["courses"]["fresh"], MENU["courses"]["bowl"]
-    for s in course_sections("fresh"):
-        groups.append(f'<div class="group" id="{s["id"]}" data-rise><h3>{E(fc["name"])}｜一人份</h3>{intro(fc["intro"])}{ul(s)}</div>')
-    groups.append(f'<div class="course-head" id="bowls" data-rise><h3>{E(bc["name"])}｜大菜小作</h3>{intro(bc["intro"])}</div>')
-    for s in course_sections("bowl"):
-        groups.append(f'<div class="group sub" id="{s["id"]}" data-rise><h4>{E(s["name"])}</h4>{intro(s.get("intro"))}{ul(s)}</div>')
-    left = [("dish-03.jpg", "碗碗俠小碗裡的糖醋里肌"),
-            ("dish-07.jpg", "碗碗俠小碗裡的肉餅蒸雞蛋"),
-            ("dish-10.jpg", "碗碗俠小碗裡的蒜苗炒臘肉")]
-    right = [("dish-14.jpg", "碗碗俠小碗裡的高湯高麗菜"),
-             ("dish-23.jpg", "碗碗俠小碗裡的油潑花枝扯麵"),
-             ("dish-11.jpg", "碗碗俠小碗裡的麻婆豆腐")]
-    col = lambda arr, cls: f'<div class="menu-plates {cls}" data-rise>' + "".join(
-        f'<img src="/assets/img/{f}" alt="{E(a)}" width="800" height="1000" loading="lazy">' for f, a in arr) + '</div>'
-    body = f"""<body class="menu-page">
-<a class="skip" href="#main">跳到主要內容</a>
-<header class="bar">
-  <a class="bar-mark" href="/"><img src="/assets/img/wordmark-white.png" width="463" height="150" alt="碗碗俠 BOWL HERO 首頁"></a>
-  <nav aria-label="網站導覽"><a href="/">首頁</a><a href="/#how">怎麼點</a><a href="/#visit">地址與營業時間</a></nav>
-  <a class="btn small" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
-</header>
-<main id="main">
-<section class="menu-top">
-  <div class="menu-top-text" data-rise>
-    {kt("h1", "碗碗俠菜單", color="paper")}
-    <p class="lede">台中漢口的個人熱炒：現炒主菜 {N_FRESH} 道一人份，功夫小碗菜 {N_BOWL} 道自己拿，內用白飯吃到飽。</p>
-    <p class="menu-jump"><a href="#fresh">現炒主菜</a><a href="#bowls">功夫小碗菜</a><a href="#steamed">特色蒸菜</a><a href="#soup">湯</a><a href="#rice">白飯與外帶</a></p>
-  </div>
-  <div class="menu-top-photo"><img src="/assets/img/hero-24.jpg" alt="沙茶豬肉空心菜蓋在白飯上，綠邊碗碗俠飯碗的碗緣寫著一人開桌也澎湃" width="1200" height="1500" fetchpriority="high"></div>
-</section>
-<div class="menu-main">
-  {col(left, 'left')}
-  <div class="sheet menu-sheet">
-    {scallop('up')}
-    {kt("h2", "首波菜色", "sheet-title")}
-    <p class="note">{E(MENU['note'].removeprefix('首波菜色。'))}勾幾道，排一桌給自己。</p>
-    {''.join(groups)}
-    {tally()}
-    <div class="group" id="rice" data-rise><h3>白飯與外帶</h3><p class="rice">{E(MENU['rice'])}</p><p class="rice">{E(MENU['takeout'])}</p></div>
-    <p class="sheet-hours">{E(SITE['address_full'])}<br>{E(SITE['hours']['label'])} {E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}・{E(SITE['opening_text'])}</p>
-    {scallop('down')}
-  </div>
-  {col(right, 'right')}
-</div>
-</main>
-"""
-    page = head(title, desc, "/menu/", [restaurant_ld(with_menu=True)]) + body + footer()
-    write("menu/index.html", page)
+def build_menu_redirect():
+    write("menu/index.html", f"""<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>菜單｜{E(SITE['name'])}</title>
+<link rel="canonical" href="{URL}/">
+<meta http-equiv="refresh" content="0; url=/#menu">
+<script>location.replace('/#menu')</script>
+</head>
+<body><p><a href="/#menu">看碗碗俠菜單</a></p></body>
+</html>
+""")
 
 
 # ---------- 每週新菜文章（data/news/*.md） ----------
@@ -467,11 +465,7 @@ def build_news():
               "datePublished": meta.get("date", TODAY), "author": {"@type": "Organization", "name": SITE["name"]},
               "publisher": {"@id": f"{URL}/#restaurant"}, "mainEntityOfPage": f"{URL}/news/{slug}/"}
         body = f"""<body class="news-page">
-<header class="bar">
-  <a class="bar-mark" href="/"><img src="/assets/img/wordmark-white.png" width="463" height="150" alt="碗碗俠 BOWL HERO 首頁"></a>
-  <nav aria-label="網站導覽"><a href="/">首頁</a><a href="/menu/">菜單</a><a href="/#visit">地址與營業時間</a></nav>
-  <a class="btn small" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a>
-</header>
+{topbar()}
 <main id="main" class="news-main">
   <article class="sheet" data-rise>
     {scallop('up')}
@@ -479,7 +473,7 @@ def build_news():
     <p class="note">{E(meta.get('date', ''))}</p>
     {img_html}
     {''.join(f'<p>{E(x)}</p>' for x in paras)}
-    <a class="btn" href="/menu/">看完整菜單</a>
+    <a class="btn" href="/#menu">看完整菜單</a>
     {scallop('down')}
   </article>
 </main>
@@ -503,9 +497,9 @@ def main():
     OUT.mkdir()
     shutil.copytree(ROOT / "assets", OUT / "assets")
     build_home()
-    build_menu()
+    build_menu_redirect()
     posts = build_news()
-    urls = ["/", "/menu/"] + [f"/news/{s}/" for s in posts]
+    urls = ["/"] + [f"/news/{s}/" for s in posts]
     sm = "\n".join(f"  <url><loc>{URL}{u}</loc><lastmod>{TODAY}</lastmod></url>" for u in urls)
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sm}\n</urlset>\n')
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {URL}/sitemap.xml\n")
@@ -517,7 +511,7 @@ def main():
 - 地址：{SITE['address_full']}（{SITE['landmark']}）
 - 開幕：{SITE['opening_text']}
 - 營業時間：{SITE['hours']['label']} {SITE['hours']['opens']}–{SITE['hours']['closes']}，{SITE['hours']['note']}
-- 菜單：{URL}/menu/（現炒主菜 {N_FRESH} 道、功夫小碗菜 {N_BOWL} 道，價格開幕前公布）
+- 菜單：{URL}/#menu（現炒主菜 {N_FRESH} 道、功夫小碗菜 {N_BOWL} 道，價格開幕前公布）
 - 白飯：{MENU['rice']}
 - LINE 官方帳號：{SITE['line_id']}（{SITE['line_url']}）
 {social}
@@ -526,7 +520,7 @@ def main():
     write("CNAME", URL.split("//", 1)[1] + "\n")
     write(".nojekyll", "")
     write("404.html", head(f"找不到這一頁｜{SITE['name']}", "這一頁不存在。", "/404.html", []) +
-          f"""<body class="menu-page"><main id="main" class="news-main"><div class="sheet">{scallop('up')}{kt("h1", "這一頁不存在")}
+          f"""<body class="news-page">{topbar()}<main id="main" class="news-main"><div class="sheet">{scallop('up')}{kt("h1", "這一頁不存在")}
 <p class="note">可能是網址打錯了。</p><a class="btn" href="/">回碗碗俠首頁</a>{scallop('down')}</div></main>""" + footer())
     clean_type_dir()
     print("built", sorted(str(p.relative_to(OUT)) for p in OUT.rglob("*.html")))
