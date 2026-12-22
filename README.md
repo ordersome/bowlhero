@@ -35,14 +35,16 @@ git add -A && git commit -m "..." && git push   # 推上去，一兩分鐘後網
 | 首頁大圖輪播 | `build.py` 的 `SLIDES` |
 | 大菜手作影片、LINE 食譜清單 | `data/videos.json`；`tools/sync_recipes.py`（見上面「大菜手作與食譜」） |
 | 菜單照片 | `tools/prep_dishes.py`（從定版棚拍照裁切）；沒照片的菜會自動排成文字，放在照片下面 |
-| 首頁「最新消息」的本週新菜 | `data/weekly.json` |
-| 每週新菜介紹頁 `/news/…/` | `data/news/*.md` |
+| 首頁「最新消息」的本月新菜 | `data/monthly.json` |
+| 新菜介紹頁 `/news/…/`（標題「本月新菜：菜名｜碗碗俠」） | `data/news/*.md` |
 | 樣式、互動 | `assets/style.css`、`assets/app.js` |
 | 菜品照、圓章、招牌字 | `tools/prep_images.py`（從 iCloud 的碗碗俠資料夾找原圖、裁切） |
 | 分享預覽圖 og.png | `tools/og.html`，用 Chrome headless 截圖（指令寫在下面）；字是柑仔蜜，要在裝了字型的 Mac 上截。改地點或開幕日時，圖上的字要一起改 |
 | 大標題的字（柑仔蜜） | `build.py` 裡的 `kt("h2", "標題")`，見下面「柑仔蜜標題圖」 |
 
-## 每週新菜（跟每週發文一起做）
+## 每月新菜（跟新菜發文一起做）
+
+對外一律寫「每月」：阿寧 12/22 定「寫每月換」，不寫每週、週週、本週。原本的 `data/weekly.json` 改名成 `data/monthly.json`，還有舊檔在的話 build 會停下來提醒。
 
 阿寧或店長給菜名、一句介紹、實拍照之後：
 
@@ -62,7 +64,7 @@ git add -A && git commit -m "..." && git push   # 推上去，一兩分鐘後網
    第二段介紹。
    ```
 
-3. 改 `data/weekly.json`：`week` 填那週星期一的日期，`dishes` 放這週新菜的 `{"name": "...", "desc": "..."}`，`news` 填上一步的檔名（不含 `.md`）。
+3. 改 `data/monthly.json`：`month` 填月份（例如 `2027年2月`），`dishes` 放這個月新菜的 `{"name": "...", "desc": "..."}`，`news` 填上一步的檔名（不含 `.md`）。
 4. 如果新菜要長期上菜單，也把它加進 `data/menu.json` 對應的區。
 5. `python3 build.py`，推上去。sitemap.xml 和 llms.txt 會自動加上新頁。
 

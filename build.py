@@ -19,7 +19,8 @@ MENU = json.loads((DATA / "menu.json").read_text("utf-8"))
 RECIPES = json.loads((DATA / "recipes.json").read_text("utf-8"))
 VIDEOS = json.loads((DATA / "videos.json").read_text("utf-8"))["videos"]
 HOME_NOTE = "居家版跟碗碗俠版還是有些微不同喲"  # 阿寧 12/20 原話，在家做的跟店裡的菜一起出現就要放，字不能改
-WEEKLY = json.loads((DATA / "weekly.json").read_text("utf-8"))
+MONTHLY = json.loads((DATA / "monthly.json").read_text("utf-8"))
+assert not (DATA / "weekly.json").exists(), "data/weekly.json 已改名 data/monthly.json（阿寧 12/22：新菜改寫每月），內容請搬過去"
 URL = SITE["url"].rstrip("/")
 TODAY = dt.date.today().isoformat()
 VER = dt.datetime.now().strftime("%Y%m%d%H%M")
@@ -366,12 +367,12 @@ def recipe_tabs():
 
 def news_cards():
     cards = []
-    if WEEKLY.get("dishes"):
-        names = "、".join(d["name"] for d in WEEKLY["dishes"])
-        more = f'<a class="link" href="/news/{E(WEEKLY["news"])}/">看本週新菜</a>' if WEEKLY.get("news") else ""
-        cards.append(("scene/scene-six.jpg", "碗碗俠小碗", f'{WEEKLY.get("week", "")} 本週新菜', names, more))
+    if MONTHLY.get("dishes"):
+        names = "、".join(d["name"] for d in MONTHLY["dishes"])
+        more = f'<a class="link" href="/news/{E(MONTHLY["news"])}/">看本月新菜</a>' if MONTHLY.get("news") else ""
+        cards.append(("scene/scene-six.jpg", "碗碗俠小碗", f'{MONTHLY.get("month", "")} 本月新菜', names, more))
     else:
-        cards.append(("scene/scene-lunch.jpg", "一個人吃一碗現炒蓋飯，配兩碗碗碗俠小碗", "1/10（日）試營運開幕", "開幕後，每週新菜也會放在這裡。", ""))
+        cards.append(("scene/scene-lunch.jpg", "一個人吃一碗現炒蓋飯，配兩碗碗碗俠小碗", "1/10（日）試營運開幕", "開幕後，每月新菜也會放在這裡。", ""))
     return "".join(
         f'<article class="news-card">{img(src, alt, 1200, 1500)}<div><h3>{E(h)}</h3><p>{E(p)}</p>{more}</div></article>'
         for src, alt, h, p, more in cards)
@@ -457,7 +458,7 @@ def build_home():
       {news_cards()}
       <div class="line-card">
         {img("mascot/m-stop.png", "", 640, 513)}
-        <div>{kt("h3", "大俠留步")}<p>開幕消息和每週新菜，加 LINE 第一個知道。</p>
+        <div>{kt("h3", "大俠留步")}<p>開幕消息和每月新菜，加 LINE 第一個知道。</p>
         <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a></div>
       </div>
     </div>
@@ -528,7 +529,7 @@ def build_menu_redirect():
 """)
 
 
-# ---------- 每週新菜文章（data/news/*.md） ----------
+# ---------- 每月新菜文章（data/news/*.md） ----------
 
 def parse_md(path):
     text = path.read_text("utf-8")
@@ -549,7 +550,7 @@ def build_news():
     for p in sorted((DATA / "news").glob("*.md")):
         meta, paras = parse_md(p)
         slug = p.stem
-        title = f"本週新菜：{meta.get('dish', meta.get('title', slug))}｜{SITE['name']}"
+        title = f"本月新菜：{meta.get('dish', meta.get('title', slug))}｜{SITE['name']}"
         desc = meta.get("summary", paras[0] if paras else "")
         img = meta.get("image", "")
         img_html = f'<img src="/assets/img/news/{E(img)}" alt="{E(meta.get("image_alt", meta.get("dish", "")))}" width="800" height="1000">' if img else ""
@@ -561,7 +562,7 @@ def build_news():
 <main id="main" class="news-main">
   <article class="sheet" data-rise>
     {scallop('up')}
-    {kt("h1", "本週新菜\n" + meta.get('dish', slug))}
+    {kt("h1", "本月新菜\n" + meta.get('dish', slug))}
     <p class="note">{E(meta.get('date', ''))}</p>
     {img_html}
     {''.join(f'<p>{E(x)}</p>' for x in paras)}
