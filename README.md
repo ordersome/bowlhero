@@ -12,6 +12,14 @@ DNS 設在 Cloudflare：`bowlhero` 的 CNAME 指到 `ordersome.github.io`，代�
 
 菜單併進首頁，`/menu/` 只留一頁自動跳到 `/#menu`，貼過的舊連結不會失效。
 
+首頁菜單後面有一段「大菜手作」（3 支影片），完整的在 `/recipes/`：8 支在家做的教學影片，加上 LINE 的私房食譜清單。
+
+## 大菜手作與食譜（`/recipes/`）
+
+- **影片**：`data/videos.json`。來點什麼 IG 的教學 Reels，一道店裡的菜放一支，`reel` 是 IG 網址 `/reel/` 後面那段，`dish` 是店裡對應的菜（menu.json 代碼，用它的棚拍照當「店裡這碗」）。前三支會上首頁。影片下面一定要有「居家版跟碗碗俠版還是有些微不同喲」（阿寧原話，字不能改）。
+- **食譜清單**：`data/recipes.json` 不要手改，從 LINE 食譜機器人抄過來：`python3 tools/sync_recipes.py`，再 build。官網只放菜名和介紹句（阿寧 12/22 選「只列菜名，全部導去 LINE」），完整食材和步驟只在 LINE；這個 repo 是公開的，不要把完整食譜放進來。
+- 點菜名會開 `https://line.me/R/oaMessage/@032ijxjw/?菜名`：LINE 打開時菜名已經打好，送出去機器人就回那道食譜。
+
 ## 改內容、重建
 
 ```bash
@@ -25,6 +33,7 @@ git add -A && git commit -m "..." && git push   # 推上去，一兩分鐘後網
 | 店名、地址、營業時間、LINE、社群連結 | `data/site.json`（店名、地址、電話要跟 Google 商家檔案一字不差） |
 | 菜單（31 道，不寫價格） | `data/menu.json`；「招牌」那一類是 `home_picks`，要挑有照片的菜 |
 | 首頁大圖輪播 | `build.py` 的 `SLIDES` |
+| 大菜手作影片、LINE 食譜清單 | `data/videos.json`；`tools/sync_recipes.py`（見上面「大菜手作與食譜」） |
 | 菜單照片 | `tools/prep_dishes.py`（從定版棚拍照裁切）；沒照片的菜會自動排成文字，放在照片下面 |
 | 首頁「最新消息」的本週新菜 | `data/weekly.json` |
 | 每週新菜介紹頁 `/news/…/` | `data/news/*.md` |

@@ -1,0 +1,13 @@
+{
+ "_說明": "首頁和 /recipes/ 的「大菜手作」影片：來點什麼 IG（@ordersome_official）在家做的教學 Reels，一道店裡的菜放一支。reel＝IG 網址 /reel/ 後面那段；dish＝店裡對應的菜（menu.json 代碼），來源是社群行銷規劃 v1 第 4-2 節的對照表。前三支會放首頁。OP5 糖醋里肌對老味糖醋肉是推定。",
+ "videos": [
+  {"reel": "DXY7OhLES5D", "title": "客家老梅香骨", "dish": "OP4"},
+  {"reel": "Debi3DFE6an", "title": "家常千層白菜", "dish": "OP13"},
+  {"reel": "Db5UvB9RvdW", "title": "油潑花枝扯麵", "dish": "OP14"},
+  {"reel": "DWV-L9okSrP", "title": "老味糖醋肉", "dish": "OP5"},
+  {"reel": "DWQ0-CBkXhs", "title": "懶人微波蒸蛋", "dish": "OP9"},
+  {"reel": "DW6Ban-EV6w", "title": "客家三杯雞", "dish": "OP3"},
+  {"reel": "DYhBfpMxRF2", "title": "番茄炒蛋", "dish": "OP2"},
+  {"reel": "DVs-7yikckE", "title": "麻婆豆腐", "dish": "OP25"}
+ ]
+}

@@ -6,6 +6,7 @@
 import datetime as dt
 import html
 import json
+from urllib.parse import quote
 import re
 import shutil
 from pathlib import Path
@@ -15,6 +16,9 @@ DATA = ROOT / "data"
 OUT = ROOT / "docs"
 SITE = json.loads((DATA / "site.json").read_text("utf-8"))
 MENU = json.loads((DATA / "menu.json").read_text("utf-8"))
+RECIPES = json.loads((DATA / "recipes.json").read_text("utf-8"))
+VIDEOS = json.loads((DATA / "videos.json").read_text("utf-8"))["videos"]
+HOME_NOTE = "居家版跟碗碗俠版還是有些微不同喲"  # 阿寧 12/20 原話，在家做的跟店裡的菜一起出現就要放，字不能改
 WEEKLY = json.loads((DATA / "weekly.json").read_text("utf-8"))
 URL = SITE["url"].rstrip("/")
 TODAY = dt.date.today().isoformat()
@@ -226,13 +230,14 @@ def scallop(cls):
 def topbar():
     return f"""<header class="bar"><div class="bar-in">
   <a class="bar-mark" href="/"><img src="/assets/img/mark-color.png" width="150" height="53" alt="碗碗俠 BOWL HERO 首頁"></a>
-  <nav aria-label="網站導覽"><a href="/#menu">菜單</a><a href="/#about">關於</a><a href="/#visit">門市</a><a href="/#news">消息</a></nav>
+  <nav aria-label="網站導覽"><a href="/#menu">菜單</a><a href="/recipes/"><span class="nav-l">大菜手作</span><span class="nav-s">食譜</span></a><a href="/#visit">門市</a><a href="/#news">消息</a></nav>
   <a class="btn small" href="{E(SITE['line_url'])}" rel="noopener" aria-label="加碗碗俠 LINE 好友">LINE</a>
 </div></header>"""
 
 
 def footer():
-    links = [f'<li><a href="{E(SITE["line_url"])}" rel="noopener">LINE {E(SITE["line_id"])}</a></li>']
+    links = ['<li><a href="/#about">關於碗碗俠</a></li>', '<li><a href="/recipes/">大菜手作</a></li>',
+             f'<li><a href="{E(SITE["line_url"])}" rel="noopener">LINE {E(SITE["line_id"])}</a></li>']
     for name, url in SITE["social"].items():
         links.append(f'<li><a href="{E(url)}" rel="noopener">{name}</a></li>')
     return f"""<footer class="foot"><div class="wrap foot-in">
@@ -328,6 +333,38 @@ def menu_tabs():
     return f'<div class="tabs" role="tablist" aria-label="菜單分類">{tabs}</div>{panels}'
 
 
+def reel_card(v):
+    shop = ITEMS[v["dish"]]["name"]
+    return (f'<li class="reel"><iframe src="https://www.instagram.com/reel/{E(v["reel"])}/embed/" '
+            f'title="IG 影片：{E(v["title"])}" width="300" height="540" loading="lazy" scrolling="no" allowfullscreen></iframe>'
+            f'<p class="reel-cap"><img src="/assets/img/{dish_src(v["dish"])}" alt="碗碗俠小碗裡的{E(shop)}" width="140" height="140" loading="lazy">'
+            f'<span><span class="reel-name">{E(v["title"])}</span><span class="reel-shop">店裡這碗：{E(shop)}</span></span></p></li>')
+
+
+def reels(videos):
+    return f'<ul class="reels" data-rise>{"".join(reel_card(v) for v in videos)}</ul>'
+
+
+def line_ask(name):
+    """點了打開 LINE、菜名先打好，客人按送出，食譜機器人就回那道食譜。"""
+    return f"https://line.me/R/oaMessage/{quote(SITE['line_id'])}/?{quote(name)}"
+
+
+def recipe_tabs():
+    cats = [(c["id"], c["name"], [x for x in RECIPES["recipes"] if x["cat"] == c["id"]]) for c in RECIPES["categories"]]
+    assert sum(len(x) for _, _, x in cats) == len(RECIPES["recipes"]), "有食譜沒排進分類"
+    li = lambda x: (f'<li><a href="{E(line_ask(x["name"]))}" rel="noopener"><span class="rc-name">{E(x["name"])}</span>'
+                    f'<span class="rc-hook">{E(x["hook"])}</span></a></li>')
+    tabs = "".join(
+        f'<button type="button" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if n == 0 else "false"}"{"" if n == 0 else " tabindex=-1"}>{E(name)}</button>'
+        for n, (k, name, _) in enumerate(cats))
+    panels = "".join(
+        f'<div class="panel{" on" if n == 0 else ""}" role="tabpanel" id="panel-{k}" aria-labelledby="tab-{k}"><h3 class="panel-name">{E(name)}</h3>'
+        f'<ul class="rc-list">{"".join(li(x) for x in rs)}</ul></div>'
+        for n, (k, name, rs) in enumerate(cats))
+    return f'<div class="tabs rc-tabs" role="tablist" aria-label="食譜分類">{tabs}</div>{panels}'
+
+
 def news_cards():
     cards = []
     if WEEKLY.get("dishes"):
@@ -375,6 +412,18 @@ def build_home():
   </div>
 </section>
 
+<section class="sec dacai" id="dacai">
+  <div class="wrap" data-rise>
+    {kt("h2", "大菜手作")}
+    <p class="lede">店裡這幾碗，在家也做得出來。影片看完，換你開火？</p>
+  </div>
+  {reels(VIDEOS[:3])}
+  <div class="wrap dacai-foot">
+    <p class="note">{E(HOME_NOTE)}</p>
+    <a class="btn" href="/recipes/">看全部影片和 {len(RECIPES["recipes"])} 道食譜</a>
+  </div>
+</section>
+
 <section class="sec how" id="how">
   <div class="wrap" data-rise>
     {kt("h2", "怎麼點", color="gold")}
@@ -416,6 +465,48 @@ def build_home():
 </main>
 """
     write("index.html", head(title, desc, "/", [restaurant_ld()]) + body + footer())
+
+
+def build_recipes():
+    n = len(RECIPES["recipes"])
+    title = f"大菜手作｜{SITE['name']} 在家做得出來的私房菜"
+    desc = (f"碗碗俠的大菜手作：客家老梅香骨、千層白菜、油潑花枝扯麵等在家做的教學影片，"
+            f"還有 {n} 道私房食譜，打開 LINE 打菜名就拿得到。做累了的那天，來台中漢口的碗碗俠吃一碗。")
+    body = f"""<body class="recipes-page">
+<a class="skip" href="#main">跳到主要內容</a>
+{topbar()}
+<main id="main">
+<section class="hero r-hero">
+  <div class="slide">
+    {img("scene/scene-apron.jpg", "穿著碗碗俠綠色圍裙的人站在廚房裡", 1200, 1500, lazy=False)}
+    <div class="slide-text">
+      <h1><span class="brand-line">碗碗俠｜在家做的私房菜</span>{kt("span", "大菜手作", "big", "white")}</h1>
+      <p class="r-sub">一支影片一道菜，跟著做就會。做累了的那天，店裡有一碗等你。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec dacai" id="videos">
+  <div class="wrap" data-rise>{kt("h2", "跟著影片做")}</div>
+  {reels(VIDEOS)}
+  <div class="wrap dacai-foot"><p class="note">{E(HOME_NOTE)}</p></div>
+</section>
+
+<section class="sec recipes" id="recipes">
+  <div class="wrap" data-rise>
+    {kt("h2", f"{n} 道私房食譜")}
+    <p class="lede">點菜名會打開 LINE，把菜名送出去，食譜馬上回給你。</p>
+    {recipe_tabs()}
+    <div class="line-card rc-line">
+      {img("mascot/m-eat.png", "", 640, 600)}
+      <div>{kt("h3", "想煮哪道打菜名")}<p>加碗碗俠 LINE 好友，打菜名或冰箱裡剩的食材，食譜直接回給你。</p>
+      <a class="btn" href="{E(SITE['line_url'])}" rel="noopener">加 LINE 好友</a></div>
+    </div>
+  </div>
+</section>
+</main>
+"""
+    write("recipes/index.html", head(title, desc, "/recipes/", []) + body + footer())
 
 
 # ---------- 舊的菜單網址：菜單併進首頁了，貼過的 /menu/ 連結直接跳到首頁的菜單 ----------
@@ -498,8 +589,9 @@ def main():
     shutil.copytree(ROOT / "assets", OUT / "assets")
     build_home()
     build_menu_redirect()
+    build_recipes()
     posts = build_news()
-    urls = ["/"] + [f"/news/{s}/" for s in posts]
+    urls = ["/", "/recipes/"] + [f"/news/{s}/" for s in posts]
     sm = "\n".join(f"  <url><loc>{URL}{u}</loc><lastmod>{TODAY}</lastmod></url>" for u in urls)
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sm}\n</urlset>\n')
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {URL}/sitemap.xml\n")
@@ -513,6 +605,7 @@ def main():
 - 營業時間：{SITE['hours']['label']} {SITE['hours']['opens']}–{SITE['hours']['closes']}，{SITE['hours']['note']}
 - 菜單：{URL}/#menu（現炒主菜 {N_FRESH} 道、功夫小碗菜 {N_BOWL} 道，價格開幕前公布）
 - 白飯：{MENU['rice']}
+- 大菜手作：{URL}/recipes/（在家做的私房菜影片，和 {len(RECIPES['recipes'])} 道私房食譜；食譜在 LINE 打菜名拿）
 - LINE 官方帳號：{SITE['line_id']}（{SITE['line_url']}）
 {social}
 - 經營：{SITE['company']}（{SITE['company_url']}），姊妹品牌「{SITE['sister_brand']}」
