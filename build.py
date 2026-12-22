@@ -35,8 +35,12 @@ def items_by_code():
 
 
 ITEMS = items_by_code()
-N_FRESH = sum(len(s["items"]) for s in MENU["sections"] if s["kind"] == "fresh")
-N_BOWL = sum(len(s["items"]) for s in MENU["sections"] if s["kind"] == "bowl")
+# 道數只算頁面上看得到的（有照片的）菜（阿寧 12/22：數字改成跟菜單看得到的一致）；補了照片就會自動變多
+_shown = lambda kind: sum(1 for s in MENU["sections"] if s["kind"] == kind for i in s["items"]
+                          if (ROOT / "assets" / "img" / "menu" / f"{i['code']}.jpg").exists())
+N_FRESH = _shown("fresh")
+N_BOWL = _shown("bowl")
+FRESH_ZH = "零一二三四五六七八九十"[N_FRESH] + "道" if N_FRESH <= 10 else f"{N_FRESH}道"
 
 
 # ---------- 柑仔蜜標題圖 ----------
@@ -140,7 +144,7 @@ def restaurant_ld():
         "@id": f"{URL}/#restaurant",
         "name": SITE["name"],
         "alternateName": f"{SITE['name']} {SITE['name_en']}",
-        "description": "台中漢口的個人熱炒：現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份，自己拿。",
+        "description": f"台中漢口的個人熱炒：現炒主菜{FRESH_ZH}，點了才下鍋；功夫小碗菜做成一人份，自己拿。",
         "url": f"{URL}/",
         "image": [f"{URL}/assets/img/og.png", f"{URL}/assets/img/scene/scene-window.jpg"],
         "logo": f"{URL}/assets/img/emblem.png",
@@ -287,7 +291,7 @@ def img(src, alt, w=1200, h=1500, cls="", lazy=True):
 
 SLIDES = [
     ("scene/scene-window.jpg", "窗邊桌上的黃色托盤，一盤炒飯配兩個碗碗俠小碗", "一人開桌\n熱炒自由", "2027.1.10 試營運開幕", "50% 88%"),
-    ("scene/scene-fresh.jpg", "綠邊碗碗俠飯碗裡的蔥爆牛肉高麗菜，碗緣寫著碗碗好飯解千愁", "新鮮現炒\n碗碗管飽", "現炒主菜六道，點了才下鍋", "50% 82%"),
+    ("scene/scene-fresh.jpg", "綠邊碗碗俠飯碗裡的蔥爆牛肉高麗菜，碗緣寫著碗碗好飯解千愁", "新鮮現炒\n碗碗管飽", f"現炒主菜{FRESH_ZH}，點了才下鍋", "50% 82%"),
     ("scene/scene-six.jpg", "深綠托盤上排著六個碗碗俠小碗，每碗一道不同的菜", "大菜小作\n小碗自選", "功夫菜做成一人份，自己拿", "50% 50%"),
 ]
 
@@ -375,7 +379,7 @@ def news_cards():
 
 def build_home():
     title = f"{SITE['name']} {SITE['name_en']}｜台中個人熱炒・漢口路一段"
-    desc = (f"碗碗俠是台中漢口的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
+    desc = (f"碗碗俠是台中漢口的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜{FRESH_ZH}，點了才下鍋；"
             f"功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。{SITE['opening_text']}。")
     # 量詞跟著數字放大（阿寧 12/22：量詞放數字旁邊）
     nums = [(str(N_FRESH), "道", "現炒主菜"), (str(N_BOWL), "道", "功夫小碗菜"), ("1", "個人", "就能開桌")]
@@ -595,7 +599,7 @@ def main():
     social = "\n".join(f"- {k}: {v}" for k, v in SITE["social"].items())
     write("llms.txt", f"""# {SITE['name']} {SITE['name_en']}
 
-> 台中漢口的個人熱炒。現炒主菜六道，點了才下鍋；功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。
+> 台中漢口的個人熱炒。現炒主菜{FRESH_ZH}，點了才下鍋；功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。
 
 - 地址：{SITE['address_full']}（{SITE['landmark']}）
 - 開幕：{SITE['opening_text']}
