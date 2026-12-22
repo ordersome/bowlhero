@@ -46,37 +46,29 @@ def find(stem: str) -> Path:
     return hits[0]
 
 
-def bowl_box(im: Image.Image):
-    """找碗的範圍：比背景深或顏色比較飽和的地方（菜、鋼碗邊、字、綠邊盤）。"""
-    small = im.convert("RGB").resize((im.width // 8, im.height // 8))
-    hsv = small.convert("HSV")
-    w, h = small.size
-    xs, ys = [], []
-    px, pv = small.load(), hsv.load()
-    for y in range(h):
-        for x in range(w):
-            r, g, b = px[x, y]
-            lum = 0.299 * r + 0.587 * g + 0.114 * b
-            if lum < 170 or pv[x, y][1] > 70:
-                xs.append(x)
-                ys.append(y)
-    xs.sort()
-    ys.sort()
-    k = lambda arr, q: arr[min(len(arr) - 1, int(len(arr) * q))]
-    return [v * 8 for v in (k(xs, .01), k(ys, .01), k(xs, .99), k(ys, .99))]
+# 每張照片碗（或盤）的位置，單位是原圖寬高的百分比：左、右、碗口頂、碗底。
+# 阿寧 12/22「照片角度切齊」：照片拍的遠近不同，自動抓碗會被背景深淺和影子騙，所以人工標。
+# 碗碰到照片邊的（標 0 或 100）真正寬度不知道，就用整張寬。碗口頂有用中間那條的鋼圈位置對過。
+BOX = {
+    "U2": (0, 100, 24, 78), "U3": (0, 100, 28, 90), "U4": (1, 96, 25, 75), "U5": (0, 100, 22, 76),
+    "OP1": (6, 100, 22, 82), "OP2": (2, 100, 34, 90), "OP3": (7, 100, 23, 80), "OP4": (5, 95, 25, 78),
+    "OP5": (0, 100, 16, 82), "OP6": (7, 96, 24, 77), "OP8": (5, 93, 23, 78), "OP9": (5, 92, 23, 77),
+    "OP10": (5, 92, 24, 77), "OP11": (26, 90, 32, 77), "OP12": (5, 93, 24, 78), "OP13": (9, 90, 27, 77),
+    "OP14": (9, 100, 27, 87), "OP22": (0, 100, 20, 82), "OP25": (12, 90, 27, 75), "OP27": (4, 97, 30, 81),
+}
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for code, stem in PHOTOS.items():
         im = Image.open(find(stem)).convert("RGB")
-        x0, y0, x1, y1 = bowl_box(im)
-        # 直式 4:5，寬度用整張照片，上下以碗為中心（影子在右下，中心略往上抓）
-        w = im.width
+        l, r, t, b = BOX[code]
+        # 直式 4:5：碗的寬度撐滿整張卡、碗口頂都在同一個高度（卡片高的 8%），一排看過去碗一樣大、碗口切齊
+        w = round(im.width * (r - l) / 100)
         h = w * 5 // 4
-        cy = y0 + int((y1 - y0) * 0.47)
-        top = max(0, min(im.height - h, cy - h // 2))
-        sq = im.crop((0, top, w, top + h)).resize((SIZE, SIZE * 5 // 4), Image.LANCZOS)
+        left = round(im.width * l / 100)
+        top = round(max(0, min(im.height - h, im.height * t / 100 - h * 0.08)))
+        sq = im.crop((left, top, left + w, top + h)).resize((SIZE, SIZE * 5 // 4), Image.LANCZOS)
         sq.save(OUT / f"{code}.jpg", "JPEG", quality=80, optimize=True, progressive=True)
         print(code, stem, top)
 

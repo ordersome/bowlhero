@@ -265,16 +265,9 @@ def dish_card(it):
 
 
 def dish_grid(items):
-    """同一類的菜：有照片的排成照片卡，沒照片的接在下面只放文字（阿寧 12/21：沒照片的在下方排版文字即可）。"""
+    """同一類的菜只放有照片的（阿寧 12/22：沒有圖不用放）。菜單資料和結構化資料還是完整的。"""
     pics = [i for i in items if dish_src(i["code"])]
-    rest = [i for i in items if not dish_src(i["code"])]
-    out = ""
-    if pics:
-        out += '<ul class="dish-grid">' + "".join(dish_card(i) for i in pics) + "</ul>"
-    if rest:
-        out += '<ul class="dish-list">' + "".join(
-            f'<li><span class="dish-name">{E(i["name"])}</span><span class="dish-desc">{E(i["desc"])}</span></li>' for i in rest) + "</ul>"
-    return out
+    return '<ul class="dish-grid">' + "".join(dish_card(i) for i in pics) + "</ul>" if pics else ""
 
 
 def img(src, alt, w=1200, h=1500, cls="", lazy=True):
@@ -429,7 +422,7 @@ def build_home():
   <div class="wrap" data-rise>
     {kt("h2", "怎麼點", color="gold")}
     <ol class="steps">{step_html}</ol>
-    <p>小碗菜直接拿；想吃現炒，拿那道的菜牌放上托盤。<br>{E(MENU['rice'])}</p>
+    <p><span class="nb">熱騰騰的餐廳功夫菜，</span><span class="nb">小碗小碗照顧到一人食的你</span><br><span class="nb">點一道現炒主菜、</span><span class="nb">拿兩道功夫小碗菜，</span><span class="nb">店內白飯吃到飽</span></p>
   </div>
 </section>
 
@@ -437,12 +430,12 @@ def build_home():
   <div class="wrap">
     {kt("h2", "我們的餐廳")}
     <div class="visit-grid">
-      <figure>{img("seat-2f.jpg", "碗碗俠二樓客席的 3D 示意圖：長桌、綠色椅墊，盡頭牆上是書法山水和碗碗俠", 800, 1000)}<figcaption>二樓客席 3D 示意圖</figcaption></figure>
+      <figure>{img("seat-2f.jpg", "碗碗俠二樓客席的 3D 示意圖：長桌、綠色椅墊，盡頭牆上是書法山水和碗碗俠", 800, 1000)}</figure>
       <div class="store">
         <h3>碗碗俠漢口店</h3>
         <p class="addr">{E(SITE['address_full'])}</p>
         <p>{re.sub(r'([^，、]+[，、]?)', r'<span class="nb">\1</span>', E(SITE['landmark']))}</p>
-        <p>{E(SITE['hours']['label'])} <span class="num">{E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}</span><br>{E(SITE['hours']['note'])}</p>
+        <p>{E(SITE['hours']['label'])} <span class="num">{E(SITE['hours']['opens'])}–{E(SITE['hours']['closes'])}</span></p>
         <a class="btn" href="{E(SITE['maps_url'])}" rel="noopener">用 Google 地圖導航</a>
       </div>
       <iframe class="map" title="碗碗俠在 Google 地圖上的位置" src="{E(SITE['maps_embed'])}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
@@ -603,7 +596,7 @@ def main():
 
 - 地址：{SITE['address_full']}（{SITE['landmark']}）
 - 開幕：{SITE['opening_text']}
-- 營業時間：{SITE['hours']['label']} {SITE['hours']['opens']}–{SITE['hours']['closes']}，{SITE['hours']['note']}
+- 營業時間：{SITE['hours']['label']} {SITE['hours']['opens']}–{SITE['hours']['closes']}
 - 菜單：{URL}/#menu（現炒主菜{N_FRESH}道、功夫小碗菜{N_BOWL}道，價格開幕前公布）
 - 白飯：{MENU['rice']}
 - 大菜手作：{URL}/recipes/（在家做的私房菜影片，和{len(RECIPES['recipes'])}道私房食譜；食譜在 LINE 打菜名拿）
