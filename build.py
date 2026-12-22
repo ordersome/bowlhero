@@ -315,14 +315,13 @@ def hero():
 
 
 def menu_tabs():
-    by = lambda *ids: [ITEMS[i["code"]] for s in MENU["sections"] if s["id"] in ids for i in s["items"]]
-    groups = [
-        ("star", "招牌", [ITEMS[c] for c in MENU["home_picks"]]),
-        ("fresh", "現炒主菜", by("fresh")),
-        ("bowls", "小碗菜", by("stirfry", "sweetsour", "sichuan", "cold")),
-        ("steamed", "蒸菜・湯", by("steamed", "soup")),
-    ]
-    listed = [i["code"] for k, _, items in groups[1:] for i in items]
+    """分頁：招牌功夫菜／小碗菜（其他功夫菜，蒸菜湯也在這）／現炒主菜，一道菜只出現一次（阿寧 12/22）。"""
+    picks = [ITEMS[c] for c in MENU["home_picks"]]
+    bowls = [ITEMS[i["code"]] for s in MENU["sections"] if s["id"] != "fresh" for i in s["items"]
+             if i["code"] not in MENU["home_picks"]]
+    fresh = [ITEMS[i["code"]] for s in MENU["sections"] if s["id"] == "fresh" for i in s["items"]]
+    groups = [("star", "招牌功夫菜", picks), ("bowls", "小碗菜", bowls), ("fresh", "現炒主菜", fresh)]
+    listed = [i["code"] for _, _, items in groups for i in items]
     assert sorted(listed) == sorted(ITEMS), "有菜沒排進菜單分類，或重複了"
     tabs = "".join(
         f'<button type="button" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if n == 0 else "false"}"{"" if n == 0 else " tabindex=-1"}>{E(name)}</button>'
@@ -382,8 +381,10 @@ def build_home():
     title = f"{SITE['name']} {SITE['name_en']}｜台中個人熱炒・漢口路一段"
     desc = (f"碗碗俠是台中漢口的個人熱炒，在漢口路一段、長榮桂冠旁，台灣大道飯店區附近。現炒主菜六道，點了才下鍋；"
             f"功夫小碗菜做成一人份小碗，自己拿，一個人也能點滿一桌。{SITE['opening_text']}。")
-    nums = [(str(N_FRESH), "道現炒主菜"), (str(N_BOWL), "道功夫小碗菜"), ("1", "個人就能開桌")]
-    num_html = "".join(f'<li>{kt("span", n, "n", "red")}<span>{E(t)}</span></li>' for n, t in nums)
+    # 量詞跟著數字放大（阿寧 12/22：量詞放數字旁邊）
+    nums = [(str(N_FRESH), "道", "現炒主菜"), (str(N_BOWL), "道", "功夫小碗菜"), ("1", "個人", "就能開桌")]
+    num_html = "".join(f'<li><span class="n-row">{kt("span", n, "n", "red")}{kt("span", u, "u", "red")}</span><span>{E(t)}</span></li>'
+                       for n, u, t in nums)
     steps = [("拿托盤", "m-tray.png"), ("選菜", "m-pick.png"), ("結帳", "m-pay.png")]
     step_html = "".join(f'<li>{img("mascot/" + m, "", 640, 600)}{kt("h3", h)}</li>' for h, m in steps)
     note = MENU["note"].removeprefix("首波菜色。")
@@ -406,7 +407,7 @@ def build_home():
 
 <section class="sec menu" id="menu">
   <div class="wrap">
-    {kt("h2", "特色菜品")}
+    {kt("h2", "每月出新菜")}
     {menu_tabs()}
     <p class="note">{E(note)}<br>{E(MENU['takeout'])}</p>
   </div>
@@ -420,7 +421,7 @@ def build_home():
   {reels(VIDEOS[:3])}
   <div class="wrap dacai-foot">
     <p class="note">{E(HOME_NOTE)}</p>
-    <a class="btn" href="/recipes/">看全部影片和 {len(RECIPES["recipes"])} 道食譜</a>
+    <a class="btn" href="/recipes/">看全部影片和{len(RECIPES["recipes"])}道食譜</a>
   </div>
 </section>
 
@@ -471,7 +472,7 @@ def build_recipes():
     n = len(RECIPES["recipes"])
     title = f"大菜手作｜{SITE['name']} 在家做得出來的私房菜"
     desc = (f"碗碗俠的大菜手作：客家老梅香骨、千層白菜、油潑花枝扯麵等在家做的教學影片，"
-            f"還有 {n} 道私房食譜，打開 LINE 打菜名就拿得到。做累了的那天，來台中漢口的碗碗俠吃一碗。")
+            f"還有{n}道私房食譜，打開 LINE 打菜名就拿得到。做累了的那天，來台中漢口的碗碗俠吃一碗。")
     body = f"""<body class="recipes-page">
 <a class="skip" href="#main">跳到主要內容</a>
 {topbar()}
@@ -494,7 +495,7 @@ def build_recipes():
 
 <section class="sec recipes" id="recipes">
   <div class="wrap" data-rise>
-    {kt("h2", f"{n} 道私房食譜")}
+    {kt("h2", f"{n}道私房食譜")}
     <p class="lede">點菜名會打開 LINE，把菜名送出去，食譜馬上回給你。</p>
     {recipe_tabs()}
     <div class="line-card rc-line">
@@ -603,9 +604,9 @@ def main():
 - 地址：{SITE['address_full']}（{SITE['landmark']}）
 - 開幕：{SITE['opening_text']}
 - 營業時間：{SITE['hours']['label']} {SITE['hours']['opens']}–{SITE['hours']['closes']}，{SITE['hours']['note']}
-- 菜單：{URL}/#menu（現炒主菜 {N_FRESH} 道、功夫小碗菜 {N_BOWL} 道，價格開幕前公布）
+- 菜單：{URL}/#menu（現炒主菜{N_FRESH}道、功夫小碗菜{N_BOWL}道，價格開幕前公布）
 - 白飯：{MENU['rice']}
-- 大菜手作：{URL}/recipes/（在家做的私房菜影片，和 {len(RECIPES['recipes'])} 道私房食譜；食譜在 LINE 打菜名拿）
+- 大菜手作：{URL}/recipes/（在家做的私房菜影片，和{len(RECIPES['recipes'])}道私房食譜；食譜在 LINE 打菜名拿）
 - LINE 官方帳號：{SITE['line_id']}（{SITE['line_url']}）
 {social}
 - 經營：{SITE['company']}（{SITE['company_url']}），姊妹品牌「{SITE['sister_brand']}」
