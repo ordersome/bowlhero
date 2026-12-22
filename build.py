@@ -180,13 +180,16 @@ def course_ld(kind):
         if dish_src(it["code"]):
             d["image"] = f"{URL}/assets/img/{dish_src(it['code'])}"
         return d
-    secs = course_sections(kind)
+    # 結構化資料只標頁面上看得到的菜：頁面只放有照片的（阿寧 12/22：沒有圖不用放），這裡跟著只列有照片的。
+    # 完整菜單放 Google 商家的菜單。
+    shown = lambda s: [it for it in s["items"] if dish_src(it["code"])]
+    secs = [s for s in course_sections(kind) if shown(s)]
     ld = {"@type": "MenuSection", "name": c["name"], "description": c["intro"]}
     if kind == "fresh":
-        ld["hasMenuItem"] = [item(it) for s in secs for it in s["items"]]
+        ld["hasMenuItem"] = [item(it) for s in secs for it in shown(s)]
     else:
         ld["hasMenuSection"] = [{"@type": "MenuSection", "name": s["name"],
-                                 "hasMenuItem": [item(it) for it in s["items"]]} for s in secs]
+                                 "hasMenuItem": [item(it) for it in shown(s)]} for s in secs]
     return ld
 
 
